@@ -33,11 +33,19 @@ end
 
 json.id conversation.display_id
 message_summary = conversation.message_summary
-last_message = message_summary.last_message
-if last_message.blank?
+if params[:include_messages] == 'true'
+  messages = conversation.messages.where(account_id: conversation.account_id)
+                         .includes(attachments: { file_attachment: :blob }, sender: { avatar_attachment: [:blob] })
+                         .reorder(created_at: :asc, id: :asc)
+  json.messages do
+    json.array! messages do |message|
+      json.partial!('api/v1/models/message', formats: [:json], message: message)
+    end
+  end
+elsif message_summary.last_message.blank?
   json.messages []
 else
-  json.messages [last_message.try(:push_event_data)]
+  json.messages [message_summary.last_message.try(:push_event_data)].compact
 end
 
 json.account_id conversation.account_id
