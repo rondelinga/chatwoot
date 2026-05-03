@@ -8,7 +8,8 @@ class MessageTemplates::Template::CsatLikeDislikeHint
       account_id: conversation.account_id,
       inbox_id: conversation.inbox_id,
       message_type: :template,
-      content: csat_config['like_dislike_hint_message'].presence || I18n.t('conversations.templates.csat_like_dislike_hint')
+      content: csat_config['like_dislike_hint_message'].presence || I18n.t('conversations.templates.csat_like_dislike_hint'),
+      content_attributes: { system_notice: true }
     )
   end
 
