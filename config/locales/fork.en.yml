@@ -103,3 +103,7 @@ en:
         bot_assigned_default: Bot "%{bot_name}" assigned (default routing)
       status:
         queued: Conversation was marked as queued
+      csat:
+        rated: Chat rated %{rating}
+    templates:
+      csat_like_dislike_hint: You can rate this chat at any time. Click the "Rate chat" button near the attachment icon.
