@@ -90,7 +90,16 @@ class ActionCableListener < BaseListener
   end
 
   def assignee_changed(event)
-    broadcast_to_inbox_members(event, ASSIGNEE_CHANGED, automatic_assignment: automatic_assignment?(event))
+    conversation, account = extract_conversation_and_account(event)
+    tokens = inbox_user_tokens(conversation) + previous_assignee_tokens(event)
+    tokens << conversation.assignee.pubsub_token if conversation.assignee&.pubsub_token
+
+    broadcast(
+      account,
+      tokens,
+      ASSIGNEE_CHANGED,
+      conversation.push_event_data.merge(automatic_assignment: automatic_assignment?(event))
+    )
   end
 
   def team_changed(event)
@@ -184,7 +193,27 @@ class ActionCableListener < BaseListener
   end
 
   def inbox_user_tokens(conversation)
-    user_tokens(conversation.account, conversation.inbox.members)
+    account = conversation.account
+    members = conversation.inbox.members.to_a
+    account_users = AccountUser.where(account_id: account.id, user_id: members.map(&:id)).index_by(&:user_id)
+    allowed_members = members.select do |member|
+      account_user = account_users[member.id]
+      next true if account_user&.administrator?
+      next true unless Conversations::AgentAccessService.restricted_agent?(account_user)
+
+      Conversations::AgentAccessService.new(
+        conversation: conversation, user: member, account: account, account_user: account_user
+      ).allowed?
+    end
+
+    (allowed_members.map(&:pubsub_token) + account.administrators.pluck(:pubsub_token)).uniq
+  end
+
+  def previous_assignee_tokens(event)
+    previous_assignee_id = event.data.dig(:changed_attributes, 'assignee_id')&.first
+    return [] if previous_assignee_id.blank?
+
+    User.where(id: previous_assignee_id).pluck(:pubsub_token)
   end
 
   # Whoever is typing does not get their own typing event
