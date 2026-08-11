@@ -230,6 +230,7 @@ Rails.application.routes.draw do
                 get :labels
                 get :priority
               end
+              resource :queue, only: [:show, :destroy], controller: 'queues'
             end
             member do
               post :mute
