@@ -7,6 +7,11 @@ en:
       assigned_message: An agent has joined the conversation.
       agent_went_offline: The conversation was unassigned from %{agent_name} because they went offline
   errors:
+    notification_sounds:
+      missing: Please choose an audio file
+      invalid_type: File type is not supported. Use MP3, WAV, or OGG
+      too_large: File exceeds the maximum allowed size of 2 MB
+      too_long: Audio must be 5 seconds or shorter
     contacts:
       email:
         already_exists_in_inbox: Contact with this email already exists in this inbox

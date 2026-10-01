@@ -2,6 +2,15 @@
   "CONVERSATION": {
     "DELETED_AUDIT_NOTE": {
       "BADGE": "Deleted"
+    },
+    "HEADER": {
+      "MUTE": "Mute",
+      "MUTED": "Muted",
+      "UNMUTE": "Unmute"
+    },
+    "CARD_CONTEXT_MENU": {
+      "MUTE": "Mute notifications",
+      "UNMUTE": "Unmute notifications"
     }
   },
   "CONVERSATION_SIDEBAR": {
