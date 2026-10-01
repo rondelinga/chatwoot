@@ -4,8 +4,8 @@
 #
 #  id                     :integer          not null, primary key
 #  additional_attributes  :jsonb
-#  ai_assignee_type       :string
 #  agent_last_seen_at     :datetime
+#  ai_assignee_type       :string
 #  assignee_last_seen_at  :datetime
 #  cached_label_list      :text
 #  contact_last_seen_at   :datetime
@@ -37,27 +37,28 @@
 #
 # Indexes
 #
-#  conv_acid_inbid_stat_asgnid_idx                    (account_id,inbox_id,status,assignee_id)
-#  index_conversations_on_account_id                  (account_id)
-#  index_conversations_on_account_id_and_display_id   (account_id,display_id) UNIQUE
-#  index_conversations_on_account_newest_message      (account_id,last_message_at DESC NULLS LAST,display_id DESC)
-#  index_conversations_on_account_oldest_message      (account_id,last_message_at,display_id)
-#  index_conversations_on_assignee_id_and_account_id  (assignee_id,account_id)
-#  index_conversations_on_campaign_id                 (campaign_id)
-#  index_conversations_on_contact_id                  (contact_id)
-#  index_conversations_on_contact_inbox_id            (contact_inbox_id)
-#  index_conversations_on_created_at                  (created_at)
-#  index_conversations_on_first_reply_created_at      (first_reply_created_at)
-#  index_conversations_on_id_and_account_id           (account_id,id)
-#  index_conversations_on_identifier_and_account_id   (identifier,account_id)
-#  index_conversations_on_inbox_id                    (inbox_id)
-#  index_conversations_on_priority                    (priority)
-#  index_conversations_on_resolved_at                 (resolved_at)
-#  index_conversations_on_status_and_account_id       (status,account_id)
-#  index_conversations_on_status_and_priority         (status,priority)
-#  index_conversations_on_team_id                     (team_id)
-#  index_conversations_on_uuid                        (uuid) UNIQUE
-#  index_conversations_on_waiting_since               (waiting_since)
+#  conv_acid_inbid_stat_asgnid_idx                      (account_id,inbox_id,status,assignee_id)
+#  index_conversations_on_account_id                    (account_id)
+#  index_conversations_on_account_id_and_display_id     (account_id,display_id) UNIQUE
+#  index_conversations_on_account_id_status_created_at  (account_id,status,created_at)
+#  index_conversations_on_account_newest_message        (account_id,last_message_at DESC NULLS LAST,display_id DESC)
+#  index_conversations_on_account_oldest_message        (account_id,last_message_at,display_id)
+#  index_conversations_on_assignee_id_and_account_id    (assignee_id,account_id)
+#  index_conversations_on_campaign_id                   (campaign_id)
+#  index_conversations_on_contact_id                    (contact_id)
+#  index_conversations_on_contact_inbox_id              (contact_inbox_id)
+#  index_conversations_on_created_at                    (created_at)
+#  index_conversations_on_first_reply_created_at        (first_reply_created_at)
+#  index_conversations_on_id_and_account_id             (account_id,id)
+#  index_conversations_on_identifier_and_account_id     (identifier,account_id)
+#  index_conversations_on_inbox_id                      (inbox_id)
+#  index_conversations_on_priority                      (priority)
+#  index_conversations_on_resolved_at                   (resolved_at)
+#  index_conversations_on_status_and_account_id         (status,account_id)
+#  index_conversations_on_status_and_priority           (status,priority)
+#  index_conversations_on_team_id                       (team_id)
+#  index_conversations_on_uuid                          (uuid) UNIQUE
+#  index_conversations_on_waiting_since                 (waiting_since)
 #
 
 class Conversation < ApplicationRecord
@@ -174,9 +175,9 @@ class Conversation < ApplicationRecord
   before_create :ensure_waiting_since
   after_create :mark_contact_as_lead
   after_create :create_chat_routing_activity_messages
-  after_update :leave_queue_if_assignee_present
   before_update :close_previous_agent_on_reassign
   before_update :close_agents_on_resolve
+  after_update :leave_queue_if_assignee_present
 
   after_update :remove_from_queue_if_status_changed
   after_update :create_participant_for_new_agent
@@ -331,7 +332,7 @@ class Conversation < ApplicationRecord
 
     inbox.active_bot?
   end
-  
+
   def track_agent_chat_duration(participant)
     return if participant.created_at.nil? || participant.left_at.nil?
 
@@ -414,10 +415,18 @@ class Conversation < ApplicationRecord
 
   def process_queue_on_assignment_change
     return unless account.queue_enabled?
-    return unless saved_change_to_assignee_id? || saved_change_to_assignee_agent_bot_id? || saved_change_to_status?
+    return unless queue_assignment_change?
 
     open! if assignee_present? && queued?
-    ChatQueue::ProcessQueueJob.perform_later(account.id) if resolved? || assignee_id.blank? || saved_change_to_assignee_id?
+    ChatQueue::ProcessQueueJob.perform_later(account.id) if should_process_queue_after_assignment_change?
+  end
+
+  def queue_assignment_change?
+    saved_change_to_assignee_id? || saved_change_to_assignee_agent_bot_id? || saved_change_to_status?
+  end
+
+  def should_process_queue_after_assignment_change?
+    resolved? || assignee_id.blank? || saved_change_to_assignee_id?
   end
 
   def enforce_queue_status_invariants
