@@ -7,6 +7,7 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
 
   include Api::V1::Accounts::Concerns::InboxHealthManagement
   include Api::V1::Accounts::Concerns::InboxSecretManagement
+  include InboxCsatConfig
   include Api::V1::Accounts::Concerns::BandwidthConfiguration
   before_action :prepare_bandwidth_configuration, only: [:create, :update]
 
@@ -55,9 +56,7 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
       raise ActiveRecord::Rollback unless continue_update
 
       inbox_params = permitted_params.except(:channel, :csat_config)
-      if permitted_params[:csat_config].present?
-        inbox_params[:csat_config] = format_csat_config(permitted_params[:csat_config].to_unsafe_h)
-      end
+      inbox_params[:csat_config] = format_csat_config(permitted_params[:csat_config].to_unsafe_h) if permitted_params[:csat_config].present?
       @inbox.update!(inbox_params)
       update_channel if channel_update_required?
       update_inbox_working_hours
@@ -144,25 +143,6 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
 
     @inbox.channel.selected_feature_flags = permitted_params(Channel::WebWidget::EDITABLE_ATTRS)[:channel][:selected_feature_flags]
     @inbox.channel.save!
-  end
-
-  def format_csat_config(config)
-    formatted = {
-      'display_type' => config['display_type'] || 'emoji',
-      'message' => config['message'] || '',
-      'message_enabled' => config.key?('message_enabled') ? config['message_enabled'] : true,
-      'csat_on_resolve_enabled' => config.key?('csat_on_resolve_enabled') ? config['csat_on_resolve_enabled'] : true,
-      'like_dislike_hint_message' => config['like_dislike_hint_message'] || '',
-      'like_dislike_hint_enabled' => config.key?('like_dislike_hint_enabled') ? config['like_dislike_hint_enabled'] : true,
-      :survey_rules => {
-        'operator' => config.dig('survey_rules', 'operator') || 'contains',
-        'values'   => config.dig('survey_rules', 'values') || []
-      },
-      'button_text' => config['button_text'] || 'Please rate us',
-      'language' => config['language'] || 'en',
-      'response_window_days' => config.fetch('response_window_days', @inbox.csat_response_window_days)
-    }
-    formatted.merge({ 'template' => config['template'].presence }.compact)
   end
 
   def update_branded_email_layout

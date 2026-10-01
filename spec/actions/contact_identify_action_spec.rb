@@ -4,6 +4,7 @@ describe ContactIdentifyAction do
   subject(:contact_identify) { described_class.new(contact: contact, contact_inbox: contact_inbox, params: params).perform }
 
   let!(:account) { create(:account) }
+  let!(:inbox) { create(:inbox, account: account) }
   let(:custom_attributes) { { test: 'test', test1: 'test1' } }
   let!(:contact) { create(:contact, account: account, custom_attributes: custom_attributes) }
   let!(:contact_inbox) { create(:contact_inbox, contact: contact, inbox: create(:inbox, account: account)) }
@@ -30,8 +31,18 @@ describe ContactIdentifyAction do
     end
 
     it 'merge deeply nested additional attributes' do
-      create(:contact, account: account, identifier: '', email: 'test@test.com',
-                       additional_attributes: { location: 'Bengaulru', company_name: 'Meta', social_profiles: { linkedin: 'saras' } })
+      existing_email_contact = create(
+        :contact,
+        account: account,
+        identifier: '',
+        email: 'test@test.com',
+        additional_attributes: {
+          location: 'Bengaulru',
+          company_name: 'Meta',
+          social_profiles: { linkedin: 'saras' }
+        }
+      )
+      create(:contact_inbox, contact: existing_email_contact, inbox: inbox)
       params = { email: 'test@test.com', additional_attributes: { social_profiles: { twitter: 'saras' } } }
       result = described_class.new(contact: contact, contact_inbox: contact_inbox, params: params).perform
       expect(result.additional_attributes['social_profiles']).to eq({ 'linkedin' => 'saras', 'twitter' => 'saras' })
@@ -52,6 +63,7 @@ describe ContactIdentifyAction do
     context 'when contact with same identifier exists' do
       it 'merges the current contact to identified contact' do
         existing_identified_contact = create(:contact, account: account, identifier: 'test_id')
+        create(:contact_inbox, contact: existing_identified_contact, inbox: inbox)
         result = contact_identify
         expect(result.id).to eq existing_identified_contact.id
         expect(result.name).to eq params[:name]
@@ -62,6 +74,7 @@ describe ContactIdentifyAction do
     context 'when contact with same email exists' do
       it 'merges the current contact to email contact' do
         existing_email_contact = create(:contact, account: account, email: 'test@test.com', name: 'old name')
+        create(:contact_inbox, contact: existing_email_contact, inbox: inbox)
         params = { name: 'new name', email: 'test@test.com' }
         result = described_class.new(contact: contact, contact_inbox: contact_inbox, params: params).perform
         expect(result.id).to eq existing_email_contact.id
@@ -71,6 +84,7 @@ describe ContactIdentifyAction do
 
       it 'will not merge the current contact to email contact if identifier of email contact is different' do
         existing_email_contact = create(:contact, account: account, identifier: '1', email: 'test@test.com')
+        create(:contact_inbox, contact: existing_email_contact, inbox: inbox)
         params = { identifier: '2', email: 'test@test.com' }
         result = described_class.new(contact: contact, contact_inbox: contact_inbox, params: params).perform
         expect(result.id).not_to eq existing_email_contact.id
@@ -82,6 +96,7 @@ describe ContactIdentifyAction do
     context 'when contact with same phone_number exists' do
       it 'merges the current contact to phone_number contact' do
         existing_phone_number_contact = create(:contact, account: account, phone_number: '+919999888877')
+        create(:contact_inbox, contact: existing_phone_number_contact, inbox: inbox)
         params = { phone_number: '+919999888877' }
         result = described_class.new(contact: contact, contact_inbox: contact_inbox, params: params).perform
         expect(result.id).to eq existing_phone_number_contact.id
@@ -91,6 +106,7 @@ describe ContactIdentifyAction do
 
       it 'will not merge the current contact to phone contact if identifier of phone contact is different' do
         existing_phone_number_contact = create(:contact, account: account, identifier: '1', phone_number: '+919999888877')
+        create(:contact_inbox, contact: existing_phone_number_contact, inbox: inbox)
         params = { identifier: '2', phone_number: '+919999888877' }
         result = described_class.new(contact: contact, contact_inbox: contact_inbox, params: params).perform
         expect(result.id).not_to eq existing_phone_number_contact.id
@@ -100,6 +116,7 @@ describe ContactIdentifyAction do
 
       it 'will not overide the phone contacts email when params contains different email' do
         existing_phone_number_contact = create(:contact, account: account, email: '1@test.com', phone_number: '+919999888877')
+        create(:contact_inbox, contact: existing_phone_number_contact, inbox: inbox)
         params = { email: '2@test.com', phone_number: '+919999888877' }
         result = described_class.new(contact: contact, contact_inbox: contact_inbox, params: params).perform
         expect(result.id).not_to eq existing_phone_number_contact.id
@@ -173,6 +190,7 @@ describe ContactIdentifyAction do
     context 'when retain_original_contact_name is set to true' do
       it 'will not update the name of the existing contact' do
         existing_email_contact = create(:contact, account: account, name: 'old name', email: 'test@test.com')
+        create(:contact_inbox, contact: existing_email_contact, inbox: inbox)
         params = { email: 'test@test.com', name: 'new name' }
         result = described_class.new(contact: contact, contact_inbox: contact_inbox, params: params, retain_original_contact_name: true).perform
         expect(result.id).to eq existing_email_contact.id
