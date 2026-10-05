@@ -14,7 +14,7 @@ class Conversations::MessageSummary
   end
 
   def last_non_activity_message
-    messages.non_activity_messages.first
+    messages.non_activity_messages.where(private: false).first
   end
 
   def unread_count
