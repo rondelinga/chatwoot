@@ -97,5 +97,6 @@ ru:
         bot_assigned_default: Назначен бот «%{bot_name}» (маршрутизация по умолчанию)
       csat:
         rated: Чат оценён %{rating}
+      muted: "%{user_name} заглушил(а) этот разговор до %{blocked_until}"
     templates:
       csat_like_dislike_hint: Вы можете оценить этот разговор в любое время. Нажмите кнопку "Оценить разговор" рядом с иконкой вложения.

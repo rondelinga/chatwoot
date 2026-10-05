@@ -110,5 +110,6 @@ en:
         queued: Conversation was marked as queued
       csat:
         rated: Chat rated %{rating}
+      muted: "%{user_name} has muted the conversation for %{blocked_until}"
     templates:
       csat_like_dislike_hint: You can rate this chat at any time. Click the "Rate chat" button near the attachment icon.
