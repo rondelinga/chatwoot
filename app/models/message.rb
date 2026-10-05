@@ -572,6 +572,8 @@ class Message < ApplicationRecord
   end
 
   def set_conversation_activity
+    return if private?
+
     conversation.record_message_activity!(self)
   end
 
