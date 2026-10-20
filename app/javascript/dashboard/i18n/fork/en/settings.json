@@ -43,6 +43,9 @@
     }
   },
   "SIDEBAR": {
+    "SUPERVISION": "Supervision",
+    "SUPERVISION_SUPERVISE": "Supervise",
+    "SUPERVISION_INBOX": "Inbox",
     "AGENT_ACTIVITY": "Agent Activity",
     "ROUTING_TYPES": "Routing Types",
     "REPORTS_AGENT_OVERVIEW": "Agents Overview",

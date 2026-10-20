@@ -13,6 +13,10 @@ en:
       too_large: File exceeds the maximum allowed size of 2 MB
       too_long: Audio must be 5 seconds or shorter
     contacts:
+      outbound_message:
+        blank: Message cannot be empty
+        inbox_not_supported: Selected inbox does not support outbound messages
+        no_session: Contact has no previous session for this inbox
       email:
         already_exists_in_inbox: Contact with this email already exists in this inbox
   reports:

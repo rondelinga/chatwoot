@@ -10,8 +10,10 @@ import MoreActions from './MoreActions.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
 import ConversationCallButton from './ConversationCallButton.vue';
+import ButtonV4 from 'dashboard/components-next/button/Button.vue';
+import { useMutedConversations } from 'dashboard/composables/useMutedConversations';
 import wootConstants from 'dashboard/constants/globals';
-import { conversationListPageURL } from 'dashboard/helper/URLHelper';
+import { useConversationRoutePath } from 'dashboard/composables/useConversationRoutePath';
 import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
 import { useInbox } from 'dashboard/composables/useInbox';
 import { useSessionVerification } from 'dashboard/composables/useSessionVerification';
@@ -33,33 +35,21 @@ const props = defineProps({
 const { t } = useI18n();
 const store = useStore();
 const route = useRoute();
+const { buildConversationListPath } = useConversationRoutePath();
+const { isMuted, toggleMute } = useMutedConversations();
 const conversationHeader = ref(null);
 const { width } = useElementSize(conversationHeader);
 const { isAnEmailChannel } = useInbox();
 
 const currentChat = computed(() => store.getters.getSelectedChat);
-const accountId = computed(() => store.getters.getCurrentAccountId);
 
-const backButtonUrl = computed(() => {
-  const {
-    params: { inbox_id: inboxId, label, teamId, id: customViewId },
-    name,
-  } = route;
+const backButtonUrl = computed(() => buildConversationListPath());
 
-  const conversationTypeMap = {
-    conversation_through_mentions: 'mention',
-    conversation_through_participating: 'participating',
-    conversation_through_unattended: 'unattended',
-  };
-  return conversationListPageURL({
-    accountId: accountId.value,
-    inboxId,
-    label,
-    teamId,
-    conversationType: conversationTypeMap[name],
-    customViewId,
-  });
-});
+const isSuperviseView = computed(() =>
+  ['supervision_supervise', 'supervision_supervise_conversation'].includes(
+    route.name
+  )
+);
 
 const { isUnverifiedSession } = useSessionVerification(() => props.chat);
 
@@ -96,6 +86,8 @@ const hasMultipleInboxes = computed(
 const hasSlaPolicyId = computed(
   () => props.chat?.applied_sla?.id && !currentContact.value?.blocked
 );
+
+const isChatMuted = computed(() => isMuted(currentChat.value.id));
 
 const copyConversationId = async () => {
   try {
@@ -135,6 +127,18 @@ const copyConversationId = async () => {
             {{ currentContact.name }}
           </span>
           <UnverifiedVisitorBadge v-if="isUnverifiedSession" />
+          <span
+            v-if="isSuperviseView"
+            class="inline-flex shrink-0 items-center gap-1 rounded-full bg-n-teal-3 px-1.5 py-0.5 text-xs font-medium text-n-teal-11"
+          >
+            <span class="relative flex size-1.5">
+              <span
+                class="absolute inline-flex size-full animate-ping rounded-full bg-n-teal-9 opacity-75"
+              />
+              <span class="relative size-1.5 rounded-full bg-n-teal-9" />
+            </span>
+            {{ $t('SUPERVISION.LIVE') }}
+          </span>
         </div>
 
         <div
@@ -178,6 +182,24 @@ const copyConversationId = async () => {
         class="hidden md:flex"
       />
       <ConversationCallButton :inbox="inbox" :chat="currentChat" />
+      <ButtonV4
+        v-tooltip="
+          isChatMuted
+            ? $t('CONVERSATION.HEADER.UNMUTE')
+            : $t('CONVERSATION.HEADER.MUTE')
+        "
+        size="sm"
+        variant="ghost"
+        :color="isChatMuted ? 'amber' : 'slate'"
+        :icon="isChatMuted ? 'i-lucide-bell-off' : 'i-lucide-bell'"
+        class="rounded-md"
+        :aria-label="
+          isChatMuted
+            ? $t('CONVERSATION.HEADER.UNMUTE')
+            : $t('CONVERSATION.HEADER.MUTE')
+        "
+        @click="toggleMute(currentChat.id)"
+      />
       <MoreActions :conversation-id="currentChat.id" />
     </div>
   </div>
