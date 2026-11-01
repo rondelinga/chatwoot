@@ -1481,7 +1481,8 @@
       },
       "METHOD": {
         "ROUND_ROBIN": "По кругу",
-        "BALANCED": "Сбалансированное назначение"
+        "BALANCED": "Сбалансированное назначение",
+        "LEAST_BUSY": "Least busy"
       },
       "UPGRADE_PROMPT": "Пользовательские политики назначения доступны в плане Business",
       "SELF_HOSTED_PROMPT": "Custom assignment policies are available on the Premium plan",
