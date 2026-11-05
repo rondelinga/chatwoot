@@ -58,16 +58,6 @@ class SearchService
                                         .per(15)
   end
 
-  def filter_messages
-    @messages = if use_gin_search
-                  filter_messages_with_gin
-                elsif should_run_advanced_search?
-                  advanced_search_with_fallback
-                else
-                  filter_messages_with_like
-                end
-  end
-
   def advanced_search_with_fallback
     advanced_search.load
   rescue Faraday::Error, Searchkick::Error, OpenSearch::Transport::Transport::Error => e
@@ -75,12 +65,6 @@ class SearchService
     ChatwootExceptionTracker.new(e, user: current_user, account: current_account).capture_exception
     use_gin_search ? filter_messages_with_gin : filter_messages_with_like
   end
-
-  def should_run_advanced_search?
-    ChatwootApp.advanced_search_allowed? && current_account.feature_enabled?('advanced_search')
-  end
-
-  def advanced_search; end
 
   def filter_messages_with_gin
     base_query = message_base_query
@@ -239,14 +223,6 @@ class SearchService
     @articles = articles_query.page(params[:page]).per(15)
   end
 
-  def apply_time_filter(query, column_name)
-    return query if params[:since].blank? && params[:until].blank?
-
-    query = query.where("#{column_name} >= ?", cap_since_time(params[:since])) if params[:since].present?
-    query = query.where("#{column_name} <= ?", cap_until_time(params[:until])) if params[:until].present?
-    query
-  end
-
   def search_window_start
     Limits.search_time_range_limit_days.days.ago
   end
@@ -256,13 +232,6 @@ class SearchService
 
     # Silently cap to the search window start if requested time is too far back
     [requested_time, search_window_start].max
-  end
-
-  def cap_until_time(until_param)
-    max_future = 90.days.from_now
-    requested_time = Time.zone.at(until_param.to_i)
-
-    [requested_time, max_future].min
   end
 end
 
