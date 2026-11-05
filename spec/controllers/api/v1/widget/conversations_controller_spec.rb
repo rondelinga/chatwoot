@@ -127,6 +127,7 @@ RSpec.describe '/api/v1/widget/conversations/toggle_typing', type: :request do
     it 'keeps the visitor apart from an identified contact on an inbox that requires identity validation' do
       web_widget.update!(hmac_mandatory: true)
       identified_contact = create(:contact, account: account, identifier: 'customer-1', email: 'contact-email@chatwoot.com')
+      create(:contact_inbox, contact: identified_contact, inbox: web_widget.inbox)
 
       post '/api/v1/widget/conversations',
            headers: { 'X-Auth-Token' => token },
