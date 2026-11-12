@@ -37,8 +37,9 @@
 #
 # Indexes
 #
-#  conv_acid_inbid_stat_asgnid_idx                      (account_id,inbox_id,status,assignee_id)
-#  index_conversations_on_account_id                    (account_id)
+#  conv_acid_inbid_stat_asgnid_idx                            (account_id,inbox_id,status,assignee_id)
+#  index_conversations_on_account_assignee_status_updated_at  (account_id,assignee_id,status,updated_at)
+#  index_conversations_on_account_id                          (account_id)
 #  index_conversations_on_account_id_and_display_id     (account_id,display_id) UNIQUE
 #  index_conversations_on_account_id_status_created_at  (account_id,status,created_at)
 #  index_conversations_on_account_newest_message        (account_id,last_message_at DESC NULLS LAST,display_id DESC)
