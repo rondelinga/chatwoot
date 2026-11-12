@@ -1,5 +1,6 @@
 {
   "CONVERSATION": {
+    "JUMP_TO_NEW_MESSAGES": "Jump to new messages",
     "DELETED_AUDIT_NOTE": {
       "BADGE": "Deleted"
     },

@@ -18,6 +18,7 @@ import {
 // composable
 import { useTrack } from 'dashboard/composables';
 import { useCampaignHistory } from 'dashboard/composables/useCampaignHistory';
+import { useJumpToLatest } from 'dashboard/composables/useJumpToLatest';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
 import { CONTACT_CONVERSATION_NAVIGATION } from 'dashboard/composables/useContactConversationNavigation';
@@ -30,6 +31,7 @@ import Banner from 'dashboard/components/ui/Banner.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import CollapsedReplyBar from './CollapsedReplyBar.vue';
+import JumpToLatestButton from './JumpToLatestButton.vue';
 import ResizableEditorWrapper from './ResizableEditorWrapper.vue';
 import ReferralBubble from 'dashboard/components-next/Conversation/ReferralBubble.vue';
 
@@ -78,6 +80,7 @@ export default {
     Spinner,
     NextButton,
     CollapsedReplyBar,
+    JumpToLatestButton,
     ResizableEditorWrapper,
     ReferralBubble,
   },
@@ -177,6 +180,7 @@ export default {
 
     return {
       ...useCampaignHistory(),
+      ...useJumpToLatest(conversationPanelRef),
       olderConversation,
       newerConversation,
       openConversation,
@@ -464,11 +468,12 @@ export default {
           : null;
         if (messageElement) {
           this.isProgrammaticScroll = true;
-          this.shouldAutoScroll = false;
+          this.shouldAutoScroll = this.landOnMessage(messageElement);
           messageElement.scrollIntoView({ behavior: 'smooth' });
           this.fetchPreviousMessages();
         } else if (force || this.shouldAutoScroll) {
           this.scrollToBottom();
+          this.rememberSeenMessages();
         }
       });
       this.makeMessagesRead();
@@ -546,6 +551,16 @@ export default {
       }
       emitter.emit(BUS_EVENTS.ON_MESSAGE_LIST_SCROLL);
       this.fetchPreviousMessages(e.target.scrollTop);
+    },
+
+    onJumpToLatest() {
+      this.isProgrammaticScroll = false;
+      if (this.isNearBottom()) {
+        this.scrollToBottom();
+        this.rememberSeenMessages();
+      } else {
+        this.jumpToLatest();
+      }
     },
 
     makeMessagesRead() {
@@ -671,6 +686,12 @@ export default {
       </template>
     </MessageList>
     <div class="flex relative flex-col bg-n-surface-1">
+      <JumpToLatestButton
+        v-show="!shouldAutoScroll"
+        :count="newMessagesCount"
+        :is-reply-folded="isReplyFolded"
+        @click="onJumpToLatest"
+      />
       <div
         v-if="isAnyoneTyping"
         class="absolute flex items-center w-full h-0"
