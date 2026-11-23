@@ -62,12 +62,13 @@ class ChatQueue::ProcessQueueJob < MutexApplicationJob
     assigned = 0
 
     while assigned < max_assignments
-      entry = fetch_service.oldest_assignable_head(skipped_lanes)
-      break unless entry
+      assignment = fetch_service.next_assignment(skipped_lanes)
+      break unless assignment
 
+      entry = assignment.entry
       log_conversation(entry)
       Rails.logger.info "[QUEUE][JOB] Assignment #{assigned + 1}/#{max_assignments} lane=#{fetch_service.lane_key(entry).inspect}"
-      if try_assign(queue_service, entry, account)
+      if try_assign(queue_service, entry, account, assignment.agent)
         assigned += 1
       else
         skipped_lanes << fetch_service.lane_key(entry)
@@ -99,9 +100,14 @@ class ChatQueue::ProcessQueueJob < MutexApplicationJob
     Rails.logger.info "[QUEUE][JOB] Picked conversation_queue_id=#{conv.id} conv_id=#{conv.conversation_id} position=#{conv.position}"
   end
 
-  def try_assign(queue_service, conv, account)
+  def try_assign(queue_service, conv, account, priority_agent)
     conversation = Conversation.find_by(id: conv.conversation_id)
     return false unless conversation
+
+    if priority_agent
+      Rails.logger.info "[QUEUE][JOB] Assigning priority conv_id=#{conv.conversation_id} to agent_id=#{priority_agent.id}"
+      return queue_service.assign_priority_from_queue!(priority_agent, conv.conversation_id).present?
+    end
 
     agent = ChatQueue::Agents::SelectorService.new(account: account).pick_best_agent_for(conversation)
     return false unless agent
