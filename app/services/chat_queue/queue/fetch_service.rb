@@ -5,10 +5,12 @@ class ChatQueue::Queue::FetchService
     next_assignable_entry
   end
 
+  def next_assignment(skipped_lane_keys)
+    urgent_assignment(skipped_lane_keys) || ordinary_assignment(skipped_lane_keys)
+  end
+
   def oldest_assignable_head(skipped_lane_keys)
-    lane_heads
-      .reject { |entry| skipped_lane_keys.include?(lane_key(entry)) }
-      .min_by { |entry| [entry.queued_at, entry.id] }
+    next_assignment(skipped_lane_keys)&.entry
   end
 
   def lane_key(entry)
@@ -50,6 +52,23 @@ class ChatQueue::Queue::FetchService
   end
 
   private
+
+  def urgent_assignment(skipped_lane_keys)
+    ChatQueue::Queue::UrgentHeadService.new(account: account, skipped_lane_keys: skipped_lane_keys).perform
+  end
+
+  def ordinary_assignment(skipped_lane_keys)
+    entry = oldest_lane_head(skipped_lane_keys)
+    return if entry.blank?
+
+    ChatQueue::Queue::UrgentHeadService::Choice.new(entry: entry, agent: nil)
+  end
+
+  def oldest_lane_head(skipped_lane_keys)
+    lane_heads
+      .reject { |entry| skipped_lane_keys.include?(lane_key(entry)) }
+      .min_by { |entry| [entry.queued_at, entry.id] }
+  end
 
   def next_assignable_entry
     waiting_entries.each do |entry|
