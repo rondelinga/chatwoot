@@ -22,6 +22,17 @@ class ChatQueue::QueueService
     assign_entry(entry, agent)
   end
 
+  def assign_priority_from_queue!(agent, conv_id)
+    return log_queue_disabled_specific(conv_id) unless account.queue_enabled?
+    return log_agent_offline(conv_id, agent) unless agent_online?(agent)
+    return log_not_allowed(conv_id, agent) unless priority_collaborator?(agent, conv_id)
+
+    entry = fetch_service.fetch_specific_entry(conv_id)
+    return nil unless entry
+
+    assign_entry(entry, agent)
+  end
+
   def assign_specific_from_queue!(agent, conv_id)
     return log_queue_disabled_specific(conv_id) unless account.queue_enabled?
     return log_agent_offline(conv_id, agent) unless agent_online?(agent)
@@ -56,6 +67,13 @@ class ChatQueue::QueueService
 
   def fetch_service
     @fetch_service ||= ChatQueue::Queue::FetchService.new(account: account)
+  end
+
+  def priority_collaborator?(agent, conv_id)
+    inbox_id = Conversation.where(id: conv_id).pick(:inbox_id)
+    return false if inbox_id.blank?
+
+    InboxMember.exists?(inbox_id: inbox_id, user_id: agent.id, urgent: true)
   end
 
   def agent_online?(agent)
