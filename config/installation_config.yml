@@ -386,6 +386,11 @@
 - name: INSTALLATION_PRICING_PLAN_QUANTITY
   value: 0
   description: 'The number of licenses purchased for the installation, retrieved from the billing API'
+- name: DISABLE_CHATWOOT_HUB_PLAN_SYNC
+  display_title: 'Disable Chatwoot Hub plan sync'
+  value: false
+  locked: false
+  description: 'When true, CheckNewVersionsJob will not overwrite INSTALLATION_PRICING_PLAN or INSTALLATION_PRICING_PLAN_QUANTITY from Hub'
 - name: CHATWOOT_SUPPORT_WEBSITE_TOKEN
   value:
   description: 'The Chatwoot website token, used to identify the Chatwoot inbox and display the "Contact Support" option on the billing page'
