@@ -171,7 +171,7 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
      :lock_to_single_conversation, :portal_id, :sender_name_type, :business_name,
      :queue_notification_enabled, :resolution_notification_enabled,
      { csat_config: [:display_type, :message, :message_enabled, :csat_on_resolve_enabled, :like_dislike_hint_message,
-                      :like_dislike_hint_enabled, :button_text, :language, :response_window_days,
+                     :like_dislike_hint_enabled, :button_text, :language, :response_window_days,
                      { survey_rules: [:operator, { values: [] }],
                        template: [:name, :template_id, :friendly_name, :content_sid, :approval_sid, :created_at, :language, :status] }] }]
   end

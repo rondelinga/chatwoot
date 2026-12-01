@@ -7,7 +7,7 @@ describe ContactIdentifyAction do
   let!(:inbox) { create(:inbox, account: account) }
   let(:custom_attributes) { { test: 'test', test1: 'test1' } }
   let!(:contact) { create(:contact, account: account, custom_attributes: custom_attributes) }
-  let!(:contact_inbox) { create(:contact_inbox, contact: contact, inbox: create(:inbox, account: account)) }
+  let!(:contact_inbox) { create(:contact_inbox, contact: contact, inbox: inbox) }
   let(:params) do
     { name: 'test', identifier: 'test_id', additional_attributes: { location: 'Bengaulru', company_name: 'Meta' },
       custom_attributes: { test: 'new test', test2: 'test2' } }
@@ -128,6 +128,7 @@ describe ContactIdentifyAction do
     context 'when a request without an identifier matches an identified contact' do
       it 'merges into the identified contact via a matching email' do
         identified_contact = create(:contact, account: account, identifier: 'customer-1', email: 'customer@test.com', name: 'Customer')
+        create(:contact_inbox, contact: identified_contact, inbox: inbox)
         params = { email: 'customer@test.com', name: 'New name' }
         result = described_class.new(contact: contact, contact_inbox: contact_inbox, params: params).perform
         expect(result.id).to eq identified_contact.id
@@ -136,6 +137,7 @@ describe ContactIdentifyAction do
 
       it 'merges into the identified contact via a matching phone_number' do
         identified_contact = create(:contact, account: account, identifier: 'customer-1', phone_number: '+919999888877')
+        create(:contact_inbox, contact: identified_contact, inbox: inbox)
         params = { phone_number: '+919999888877' }
         result = described_class.new(contact: contact, contact_inbox: contact_inbox, params: params).perform
         expect(result.id).to eq identified_contact.id
@@ -145,6 +147,7 @@ describe ContactIdentifyAction do
       it 'does not merge into the identified contact on an inbox that requires identity validation' do
         contact_inbox.inbox.channel.update!(hmac_mandatory: true)
         identified_contact = create(:contact, account: account, identifier: 'customer-1', email: 'customer@test.com', name: 'Customer')
+        create(:contact_inbox, contact: identified_contact, inbox: inbox)
 
         result = described_class.new(contact: contact, contact_inbox: contact_inbox, params: { email: 'customer@test.com', name: 'Visitor' }).perform
 
