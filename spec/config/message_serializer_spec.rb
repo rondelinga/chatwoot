@@ -19,6 +19,10 @@ describe 'Message Serializer Configuration' do
     expect(ActiveSupport::Messages::Codec.default_serializer).to eq(:json)
   end
 
+  it 'keeps S3 redirect URLs valid for the longest AWS allows' do
+    expect(ActiveStorage.service_urls_expire_in).to eq(7.days)
+  end
+
   describe 'application message verifiers' do
     let(:verifier) { Rails.application.message_verifier('message_serializer_spec') }
 
@@ -118,6 +122,23 @@ describe 'Message Serializer Configuration' do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to eq('hello')
+    end
+
+    it 'serves a blob from a blobs/redirect url issued in the binary format' do
+      signed_id = binary_format_verifier('ActiveStorage').generate(blob.id, purpose: :blob_id)
+
+      get "/rails/active_storage/blobs/redirect/#{signed_id}/hello.txt"
+
+      expect(response).to have_http_status(:redirect)
+      follow_redirect!
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to eq('hello')
+    end
+
+    it 'does not raise when verifying a binary-format blob id' do
+      signed_id = binary_format_verifier('ActiveStorage').generate(blob.id, purpose: :blob_id)
+
+      expect(ActiveStorage.verifier.verify(signed_id, purpose: :blob_id)).to eq(blob.id)
     end
 
     it 'serves a representation from a url issued in the binary format' do
