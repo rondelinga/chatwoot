@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_25_100456) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_30_125557) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -1113,11 +1113,13 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_25_100456) do
     t.datetime "waiting_since"
     t.text "cached_label_list"
     t.bigint "assignee_agent_bot_id"
-    t.string "ai_assignee_type"
-    t.datetime "status_changed_at"
-    t.datetime "last_message_at"
     t.datetime "resolved_at"
     t.boolean "resolved_by_contact", default: false
+    t.datetime "status_changed_at"
+    t.string "ai_assignee_type"
+    t.datetime "proxied_at"
+    t.string "automation_label_titles", default: [], null: false, array: true
+    t.datetime "last_message_at"
     t.index ["account_id", "assignee_id", "status", "updated_at"], name: "index_conversations_on_account_assignee_status_updated_at"
     t.index ["account_id", "display_id"], name: "index_conversations_on_account_id_and_display_id", unique: true
     t.index ["account_id", "id"], name: "index_conversations_on_id_and_account_id"
@@ -1135,6 +1137,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_25_100456) do
     t.index ["identifier", "account_id"], name: "index_conversations_on_identifier_and_account_id"
     t.index ["inbox_id"], name: "index_conversations_on_inbox_id"
     t.index ["priority"], name: "index_conversations_on_priority"
+    t.index ["proxied_at"], name: "index_conversations_on_proxied_at"
     t.index ["resolved_at"], name: "index_conversations_on_resolved_at"
     t.index ["sla_policy_id"], name: "index_conversations_on_sla_policy_id", where: "(sla_policy_id IS NOT NULL)"
     t.index ["status", "account_id"], name: "index_conversations_on_status_and_account_id"
