@@ -24,7 +24,7 @@ class Team < ApplicationRecord
   belongs_to :account
   has_many :team_members, dependent: :destroy_async
   has_many :members, through: :team_members, source: :user
-  has_many :inbox_teams, dependent: :destroy_async
+  has_many :inbox_teams, dependent: :destroy
   has_many :inboxes, through: :inbox_teams
   has_many :conversations, dependent: :nullify
 
