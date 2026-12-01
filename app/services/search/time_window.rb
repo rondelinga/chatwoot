@@ -10,7 +10,7 @@ module Search::TimeWindow
   end
 
   def cap_since_time(since_param)
-    [Time.zone.at(since_param.to_i), 90.days.ago].max
+    [Time.zone.at(since_param.to_i), search_window_start].max
   end
 
   def cap_until_time(until_param)
