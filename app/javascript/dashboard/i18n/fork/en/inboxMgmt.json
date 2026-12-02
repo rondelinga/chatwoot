@@ -1,5 +1,11 @@
 {
   "INBOX_MGMT": {
+    "ADD": {
+      "PUBLIC_NAME": {
+        "LABEL": "Public name (shown to customers)",
+        "PLACEHOLDER": "Enter public name or leave blank to use internal name"
+      }
+    },
     "TEAMS": {
       "TITLE": "Teams",
       "SUB_TEXT": "Link teams to this inbox. All team members automatically become inbox collaborators.",
@@ -11,6 +17,36 @@
       "UPDATE_SUCCESS": "Inbox teams updated successfully",
       "UPDATE_ERROR": "Could not update inbox teams. Please try again.",
       "DERIVED_AGENTS": "Collaborators",
+      "DERIVED_AGENTS_SUB_TEXT": "Team members are synced from linked teams. Agents added directly stay in this inbox when teams change.",
+      "MANUAL": {
+        "BUTTON": "Add agent",
+        "TITLE": "Add agents to this inbox",
+        "DESCRIPTION": "These agents stay in the inbox even when team membership changes.",
+        "BADGE": "Added manually",
+        "CHIP_HINT": "Manual",
+        "SEARCH_PLACEHOLDER": "Search by name or email...",
+        "NO_RESULTS": "No agents found matching your search",
+        "NO_AVAILABLE": "All agents are already collaborators",
+        "ADD": "Add",
+        "CANCEL": "Cancel",
+        "REMOVE": "Remove",
+        "SUCCESS": "Agents added to the inbox",
+        "REMOVE_SUCCESS": "Agent removed from the inbox",
+        "ERROR": "Could not update inbox agents"
+      },
+      "URGENT": {
+        "BUTTON": "Set priority",
+        "TITLE": "Priority collaborators",
+        "DESCRIPTION": "Chats from this inbox are assigned to the selected collaborators first, ahead of older chats in the queue. If none of them are available, the chat follows the normal queue.",
+        "PRIORITY_FOR": "Priority for",
+        "CHIP_HINT": "Priority",
+        "SEARCH_PLACEHOLDER": "Search by name or email...",
+        "NO_RESULTS": "No agents found matching your search",
+        "SAVE": "Save",
+        "CANCEL": "Cancel",
+        "SUCCESS": "Inbox priority updated",
+        "ERROR": "Could not update inbox priority"
+      },
       "ROUTING": {
         "BOT": "Bot",
         "NO_BOT": "No Bot",
