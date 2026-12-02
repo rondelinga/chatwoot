@@ -1,4 +1,16 @@
 {
+  "PROFILE_SETTINGS": {
+    "FORM": {
+      "INBOX": {
+        "LABEL": "Inboxes",
+        "PLACEHOLDER": "Choose inboxes"
+      },
+      "TEAM": {
+        "LABEL": "Teams",
+        "PLACEHOLDER": "Choose teams"
+      }
+    }
+  },
   "SIDEBAR": {
     "AGENT_ACTIVITY": "Agent Activity",
     "ROUTING_TYPES": "Routing Types",

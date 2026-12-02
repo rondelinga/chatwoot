@@ -6,6 +6,10 @@ en:
       queue_message: All agents are currently busy. We will connect you to a free agent as soon as one is available.
       assigned_message: An agent has joined the conversation.
       agent_went_offline: The conversation was unassigned from %{agent_name} because they went offline
+  errors:
+    contacts:
+      email:
+        already_exists_in_inbox: Contact with this email already exists in this inbox
   reports:
     agent_activity_csv:
       agent_name: Agent name

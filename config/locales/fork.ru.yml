@@ -4,6 +4,10 @@ ru:
   queue:
     notifications:
       agent_went_offline: Чат был снят с оператора %{agent_name}, так как он перешёл в офлайн
+  errors:
+    contacts:
+      email:
+        already_exists_in_inbox: Контакт с таким Email уже существует в инбоксе
   reports:
     agent_activity_csv:
       agent_name: Имя оператора
