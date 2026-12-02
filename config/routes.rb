@@ -228,6 +228,7 @@ Rails.application.routes.draw do
                 get :labels
                 get :priority
               end
+              draw :conversation_extensions
             end
             member do
               post :mute
@@ -297,6 +298,7 @@ Rails.application.routes.draw do
               resources :labels, only: [:create, :index]
               resources :notes
               get :attachments, to: 'attachments#index'
+              draw :contact_extensions
               post :call, on: :member, to: 'calls#create' if ChatwootApp.enterprise?
             end
           end
@@ -412,6 +414,7 @@ Rails.application.routes.draw do
           end
           resource :notification_settings, only: [:show, :update]
 
+          draw :account_extensions
           resources :teams do
             resources :team_members, only: [:index, :create] do
               collection do
@@ -575,6 +578,7 @@ Rails.application.routes.draw do
           end
           resources :sessions, only: [:index, :destroy]
           resource :trusted_devices, only: [:destroy]
+          resources :notification_sounds, only: [:index, :create, :destroy]
         end
       end
 
@@ -593,6 +597,7 @@ Rails.application.routes.draw do
             post :update_last_seen
             post :toggle_typing
             post :transcript
+            post :request_csat, to: 'csat_requests#create'
             get  :toggle_status
           end
         end
@@ -650,6 +655,7 @@ Rails.application.routes.draw do
               get :grouped_conversation_metrics
             end
           end
+          draw :report_extensions
         end
       end
     end
@@ -869,6 +875,7 @@ Rails.application.routes.draw do
 
       # resources that doesn't appear in primary navigation in super admin
       resources :account_users, only: [:new, :create, :show, :destroy]
+      draw :super_admin_extensions
     end
     authenticated :super_admin do
       mount Sidekiq::Web => '/monitoring/sidekiq'
