@@ -90,8 +90,12 @@ class AccountUser < ApplicationRecord
     Rails.configuration.dispatcher.dispatch(AGENT_REMOVED, Time.zone.now, account: account)
   end
 
+  # A personal response can be assigned to several people: the removed agent only leaves its scopes,
+  # and it is deleted once nobody is left
   def remove_personal_canned_responses
-    CannedResponse.personal.where(account_id: account_id, created_by_id: user_id).destroy_all
+    CannedResponse.personal.where(account_id: account_id).accessible_to(user).find_each do |canned_response|
+      CannedResponses::DestroyService.new(canned_response: canned_response, user: user).perform
+    end
   end
 
   def close_account_streams

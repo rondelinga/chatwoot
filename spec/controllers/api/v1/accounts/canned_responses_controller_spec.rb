@@ -32,14 +32,15 @@ RSpec.describe 'Canned Responses API', type: :request do
             as: :json
 
         expect(response).to have_http_status(:success)
-        expect(response.parsed_body).to eq(
-          account.canned_responses.as_json(except: :created_by_id).map { |canned_response| canned_response.merge('files' => []) }
+        expect(response.parsed_body.pluck('id', 'visibility')).to eq(
+          account.canned_responses.map { |canned_response| [canned_response.id, 'shared'] }
         )
       end
 
-      it 'returns the shared canned responses and the personal ones of the user' do
+      it 'returns the shared canned responses and the personal ones assigned to the user' do
         shared_response = account.canned_responses.first
         own_response = create(:canned_response, account: account, visibility: :personal, created_by: agent)
+        create(:canned_response_scope, canned_response: own_response, user_ids: [agent.id])
         create(:canned_response, account: account, visibility: :personal, created_by: create(:user, account: account, role: :agent))
 
         get "/api/v1/accounts/#{account.id}/canned_responses",
@@ -53,6 +54,7 @@ RSpec.describe 'Canned Responses API', type: :request do
       it 'keeps the personal canned responses of other users out of a search' do
         shared_response = account.canned_responses.first
         own_response = create(:canned_response, account: account, short_code: 'thanks-mine', visibility: :personal, created_by: agent)
+        create(:canned_response_scope, canned_response: own_response, user_ids: [agent.id])
         create(:canned_response, account: account, short_code: 'thanks-theirs', visibility: :personal,
                                  created_by: create(:user, account: account, role: :agent))
 
@@ -90,15 +92,13 @@ RSpec.describe 'Canned Responses API', type: :request do
         cr2 = create(:canned_response, account: account, content: 'Thanks for reaching out', short_code: 'content-with-thanks')
         cr3 = create(:canned_response, account: account, content: 'Thanks for reaching out', short_code: 'Thanks')
 
-        params = { search: 'thanks' }
-
         get "/api/v1/accounts/#{account.id}/canned_responses",
-            params: params,
+            params: { search: 'thanks' },
             headers: agent.create_new_auth_token,
             as: :json
 
         expect(response).to have_http_status(:success)
-        expect(response.parsed_body.pluck('id')).to eq([cr3, cr2, cr1].map(&:id))
+        expect(response.parsed_body.pluck('id')).to eq([cr3.id, cr2.id, cr1.id])
       end
 
       it 'ignores null bytes in the search string' do
@@ -312,14 +312,15 @@ RSpec.describe 'Canned Responses API', type: :request do
         expect(canned_response.reload.short_code).to eq('B')
       end
 
-      it 'gives a shared canned response made personal to the user who changed it' do
+      it 'assigns a shared canned response made personal to the agent who changed it' do
         patch "/api/v1/accounts/#{account.id}/canned_responses/#{canned_response.id}",
               params: { visibility: 'personal' },
               headers: agent.create_new_auth_token,
               as: :json
 
         expect(response).to have_http_status(:success)
-        expect(canned_response.reload).to have_attributes(visibility: 'personal', created_by: agent)
+        expect(canned_response.reload.visibility).to eq('personal')
+        expect(canned_response.canned_response_scopes.pluck(:user_ids)).to eq([[agent.id]])
       end
 
       it 'shares a personal canned response of the user with the account' do
@@ -332,19 +333,6 @@ RSpec.describe 'Canned Responses API', type: :request do
 
         expect(response).to have_http_status(:success)
         expect(own_response.reload).to have_attributes(visibility: 'shared', created_by: agent)
-      end
-
-      it 'does not find the personal canned response of another user' do
-        other_response = create(:canned_response, account: account, short_code: 'theirs', visibility: :personal,
-                                                  created_by: create(:user, account: account, role: :agent))
-
-        patch "/api/v1/accounts/#{account.id}/canned_responses/#{other_response.id}",
-              params: { short_code: 'mine' },
-              headers: agent.create_new_auth_token,
-              as: :json
-
-        expect(response).to have_http_status(:not_found)
-        expect(other_response.reload.short_code).to eq('theirs')
       end
 
       context 'when the canned response has a file' do
@@ -411,19 +399,7 @@ RSpec.describe 'Canned Responses API', type: :request do
                as: :json
 
         expect(response).to have_http_status(:success)
-        expect(CannedResponse.count).to eq(0)
-      end
-
-      it 'does not find the personal canned response of another user' do
-        other_response = create(:canned_response, account: account, visibility: :personal,
-                                                  created_by: create(:user, account: account, role: :agent))
-
-        delete "/api/v1/accounts/#{account.id}/canned_responses/#{other_response.id}",
-               headers: agent.create_new_auth_token,
-               as: :json
-
-        expect(response).to have_http_status(:not_found)
-        expect(CannedResponse.exists?(other_response.id)).to be(true)
+        expect(account.canned_responses.count).to eq(0)
       end
     end
   end

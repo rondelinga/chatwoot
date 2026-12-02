@@ -5,7 +5,7 @@ class CannedResponses::DestroyService
   end
 
   def perform
-    if @canned_response.private_response?
+    if @canned_response.personal?
       remove_user_from_scopes_or_destroy
     else
       @canned_response.destroy!

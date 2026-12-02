@@ -19,7 +19,7 @@ class CannedResponses::SaveService
   def create_response
     response = find_or_init
     response.assign_attributes(@attributes.merge(created_by_id: @user.id))
-    return missing_scope if response.private_response? && no_scopes_provided?
+    return missing_scope if response.personal? && no_scopes_provided?
 
     is_new = response.new_record?
     response.save!
@@ -31,7 +31,7 @@ class CannedResponses::SaveService
   def update_response
     @canned_response.update!(@attributes)
     @canned_response.canned_response_scopes.destroy_all
-    return missing_scope if @canned_response.private_response? && no_scopes_provided?
+    return missing_scope if @canned_response.personal? && no_scopes_provided?
 
     build_scopes(@canned_response)
     Result.new(canned_response: @canned_response)
@@ -41,22 +41,22 @@ class CannedResponses::SaveService
     visibility = @attributes[:visibility]
     short_code = @attributes[:short_code]
 
-    if visibility == 'private_response'
+    if visibility == 'personal'
       @account.canned_responses.find_or_initialize_by(
         short_code: short_code,
-        visibility: :private_response,
+        visibility: :personal,
         created_by_id: @user.id
       )
     else
       @account.canned_responses.find_or_initialize_by(
         short_code: short_code,
-        visibility: :public_response
+        visibility: :shared
       )
     end
   end
 
   def build_scopes(canned_response)
-    return unless canned_response.private_response?
+    return unless canned_response.personal?
 
     canned_response.canned_response_scopes.create!(
       user_ids: scope_user_ids,

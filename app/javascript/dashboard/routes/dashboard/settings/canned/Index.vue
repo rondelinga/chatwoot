@@ -133,7 +133,8 @@ const toggleSort = () => {
 
 const fetchCannedResponses = async () => {
   try {
-    await store.dispatch('getCannedResponse');
+    // Admins manage every response; agents see the ones they created or were assigned
+    await store.dispatch('getCannedResponse', { all: true });
   } catch (error) {
     // Ignore Error
   }

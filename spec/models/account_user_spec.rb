@@ -55,15 +55,21 @@ RSpec.describe AccountUser do
   end
 
   describe 'personal canned responses' do
-    it 'removes the personal canned responses of the user from the account the user leaves' do
+    it 'removes the user from the personal canned responses of the account the user leaves' do
       user = account_user.user
+      other_user = create(:user, account: account_user.account)
       shared_response = create(:canned_response, account: account_user.account, created_by: user)
-      create(:canned_response, account: account_user.account, visibility: :personal, created_by: user)
+      own_response = create(:canned_response, account: account_user.account, visibility: :personal, created_by: user)
+      create(:canned_response_scope, canned_response: own_response, user_ids: [user.id])
+      common_response = create(:canned_response, account: account_user.account, visibility: :personal)
+      create(:canned_response_scope, canned_response: common_response, user_ids: [user.id, other_user.id])
       response_in_other_account = create(:canned_response, visibility: :personal, created_by: user)
+      create(:canned_response_scope, canned_response: response_in_other_account, user_ids: [user.id])
 
       account_user.destroy!
 
-      expect(CannedResponse.all).to contain_exactly(shared_response, response_in_other_account)
+      expect(CannedResponse.all).to contain_exactly(shared_response, common_response, response_in_other_account)
+      expect(common_response.canned_response_scopes.pluck(:user_ids)).to eq([[other_user.id]])
     end
 
     it 'can still be removed once its account is deleted' do
