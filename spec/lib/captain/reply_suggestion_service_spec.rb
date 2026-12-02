@@ -142,12 +142,15 @@ RSpec.describe Captain::ReplySuggestionService do
         expect(system_prompt).to include("- trial: Your trial code is X.\n- refund: Refunds take 5 days.")
       end
 
-      it 'includes the requesting agent personal canned responses and excludes other agents personal ones' do
+      it 'includes the personal canned responses assigned to the requesting agent and excludes the ones assigned to others' do
         other_agent = create(:user, account: account)
         create(:canned_response, account: account, short_code: 'shared_reply', content: 'Shared reply', visibility: :shared)
-        create(:canned_response, account: account, short_code: 'my_reply', content: 'My personal reply', visibility: :personal, created_by: agent)
-        create(:canned_response, account: account, short_code: 'secret_reply', content: 'Other personal reply', visibility: :personal,
-                                 created_by: other_agent)
+        my_reply = create(:canned_response, account: account, short_code: 'my_reply', content: 'My personal reply', visibility: :personal,
+                                            created_by: agent)
+        create(:canned_response_scope, canned_response: my_reply, user_ids: [agent.id])
+        secret_reply = create(:canned_response, account: account, short_code: 'secret_reply', content: 'Other personal reply',
+                                                visibility: :personal, created_by: other_agent)
+        create(:canned_response_scope, canned_response: secret_reply, user_ids: [other_agent.id])
 
         service.perform
 

@@ -2,7 +2,7 @@ module CannedResponseAccess
   extend ActiveSupport::Concern
 
   ACCESSIBLE_TO = lambda { |user, inbox_id: nil|
-    private_accessible_ids = where(visibility: :private_response)
+    private_accessible_ids = where(visibility: :personal)
                              .joins(:canned_response_scopes)
                              .where(
                                'canned_response_scopes.user_ids @> ARRAY[:user_id]::integer[]',
@@ -21,7 +21,7 @@ module CannedResponseAccess
                              end
                              .distinct.pluck(:id)
 
-    where(visibility: :public_response).or(where(id: private_accessible_ids))
+    where(visibility: :shared).or(where(id: private_accessible_ids))
   }
 
   LISTED_FOR = lambda { |user, include_all: false, inbox_id: nil, search: nil|
@@ -39,9 +39,6 @@ module CannedResponseAccess
   }
 
   included do
-    enum :visibility, { public_response: 0, private_response: 1 }
-
-    belongs_to :created_by, class_name: 'User', optional: true
     has_many :canned_response_scopes, dependent: :destroy
 
     scope :accessible_to, ACCESSIBLE_TO

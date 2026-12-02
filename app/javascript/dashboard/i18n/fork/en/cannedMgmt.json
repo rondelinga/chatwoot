@@ -1,0 +1,27 @@
+{
+  "CANNED_MGMT": {
+    "TABS": {
+      "PERSONAL": "Individual"
+    },
+    "LIST": {
+      "NO_PERSONAL": "There are no individual canned responses yet. They are available only to the operators, teams or inboxes they are assigned to."
+    },
+    "VISIBILITY": {
+      "PERSONAL": {
+        "LABEL": "Individual",
+        "DESCRIPTION": "Available only to the selected operators, teams or inboxes. An operator's own response is available only to them.",
+        "BADGE": "Individual"
+      }
+    },
+    "ADD": {
+      "FORM": {
+        "SCOPE": {
+          "LABEL": "Assign for",
+          "USER": "Operator",
+          "TEAM": "Team",
+          "INBOX": "Inbox"
+        }
+      }
+    }
+  }
+}

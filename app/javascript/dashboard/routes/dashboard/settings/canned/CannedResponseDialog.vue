@@ -15,6 +15,7 @@ import Modal from 'dashboard/components/Modal.vue';
 import CannedResponseFiles from './CannedResponseFiles.vue';
 import CannedResponsePreview from './CannedResponsePreview.vue';
 import CannedResponseVisibility from './CannedResponseVisibility.vue';
+import CannedResponseScope from './CannedResponseScope.vue';
 
 const props = defineProps({
   cannedResponse: { type: Object, default: () => ({}) },
@@ -25,6 +26,7 @@ const emit = defineEmits(['close']);
 const { t } = useI18n();
 const store = useStore();
 const inboxes = useMapGetter('inboxes/getInboxes');
+const currentUser = useMapGetter('getCurrentUser');
 
 const shortCode = ref(props.cannedResponse.short_code ?? '');
 const content = ref(props.cannedResponse.content ?? '');
@@ -32,6 +34,17 @@ const files = ref(props.cannedResponse.files ?? []);
 const visibility = ref(
   props.cannedResponse.visibility ??
     (props.cannedResponse.id ? VISIBILITY.SHARED : VISIBILITY.PERSONAL)
+);
+// A personal response is used by the people it is assigned to. An agent's
+// response is always theirs; an admin assigns it to users, teams or inboxes.
+const assignedScopes = props.cannedResponse.canned_response_scopes ?? [];
+const scope = ref(
+  Object.fromEntries(
+    ['user_ids', 'team_ids', 'inbox_ids'].map(key => [
+      key,
+      [...new Set(assignedScopes.flatMap(assigned => assigned[key] ?? []))],
+    ])
+  )
 );
 const isSaving = ref(false);
 const pendingImageUploads = ref(0);
@@ -45,6 +58,16 @@ const v$ = useVuelidate(
 );
 
 const isEditing = computed(() => !!props.cannedResponse.id);
+const isAdministrator = computed(
+  () => currentUser.value?.role === 'administrator'
+);
+const isPersonal = computed(() => visibility.value === VISIBILITY.PERSONAL);
+const isScopeMissing = computed(
+  () =>
+    isPersonal.value &&
+    isAdministrator.value &&
+    Object.values(scope.value).every(ids => !ids.length)
+);
 
 // X inboxes can no longer be added, so one left from before gets no preview
 const previewInboxes = computed(() =>
@@ -60,6 +83,7 @@ const title = computed(() =>
 const canSave = computed(
   () =>
     !v$.value.$invalid &&
+    !isScopeMissing.value &&
     !isSaving.value &&
     !pendingImageUploads.value &&
     files.value.every(file => file.signed_id)
@@ -77,6 +101,7 @@ const save = async () => {
     content: content.value,
     visibility: visibility.value,
     files: files.value.map(file => file.signed_id),
+    ...(isPersonal.value ? scope.value : {}),
   };
 
   isSaving.value = true;
@@ -140,6 +165,11 @@ const save = async () => {
             {{ t('CANNED_MGMT.FILES.NOTE') }}
           </p>
           <CannedResponseVisibility v-model="visibility" />
+          <CannedResponseScope
+            v-if="isPersonal"
+            v-model="scope"
+            :is-administrator="isAdministrator"
+          />
         </div>
         <CannedResponsePreview
           v-if="previewInboxes.length"
