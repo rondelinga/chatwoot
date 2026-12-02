@@ -1,12 +1,12 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed } from 'vue';
 import { useVuelidate } from '@vuelidate/core';
 import { required, minLength, minValue, integer } from '@vuelidate/validators';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
-import MultiSelect from 'dashboard/components-next/filter/inputs/MultiSelect.vue';
+import EditAgentAssignments from './EditAgentAssignments.vue';
 import Auth from '../../../../api/auth';
 import wootConstants from 'dashboard/constants/globals';
 
@@ -62,37 +62,8 @@ const selectedRoleId = ref(props.customRoleId || props.type);
 const activeChatLimitEnabled = ref(props.activeChatLimitEnabled);
 const activeChatLimitValue = ref(props.activeChatLimit);
 const agentCredentials = ref({ email: props.email });
-const inboxList = ref([]);
 const selectedInboxes = ref([]);
-const teamList = ref([]);
 const selectedTeams = ref([]);
-
-const fetchInboxes = async () => {
-  await store.dispatch('inboxes/get');
-  inboxList.value = store.getters['inboxes/getInboxes'];
-};
-
-const fetchAgentInboxes = async () => {
-  const inboxes = await store.dispatch('agents/getInboxes', props.id);
-  selectedInboxes.value = inboxes;
-};
-
-const fetchTeams = async () => {
-  await store.dispatch('teams/get');
-  teamList.value = store.getters['teams/getTeams'];
-};
-
-const fetchAgentTeams = async () => {
-  const teams = await store.dispatch('agents/getTeams', props.id);
-  selectedTeams.value = teams;
-};
-
-onMounted(async () => {
-  await fetchInboxes();
-  await fetchAgentInboxes();
-  await fetchTeams();
-  await fetchAgentTeams();
-});
 
 const rules = computed(() => ({
   agentName: { required, minLength: minLength(1) },
@@ -256,15 +227,11 @@ const resetPassword = async () => {
         </label>
       </div>
 
-      <div class="w-full">
-        {{ $t('PROFILE_SETTINGS.FORM.INBOX.LABEL') }}
-        <MultiSelect v-model="selectedInboxes" :options="inboxList" />
-      </div>
-
-      <div class="w-full">
-        {{ $t('PROFILE_SETTINGS.FORM.TEAM.LABEL') }}
-        <MultiSelect v-model="selectedTeams" :options="teamList" />
-      </div>
+      <EditAgentAssignments
+        v-model:inboxes="selectedInboxes"
+        v-model:teams="selectedTeams"
+        :agent-id="id"
+      />
 
       <div class="w-full">
         <label class="flex items-center gap-2">
@@ -291,19 +258,20 @@ const resetPassword = async () => {
         </div>
       </div>
 
-      <div class="flex flex-row justify-start w-full gap-2 px-0 py-2">
-        <div class="w-[50%] ltr:text-left rtl:text-right">
-          <Button
-            v-if="provider !== 'saml'"
-            ghost
-            type="button"
-            icon="i-lucide-lock-keyhole"
-            class="!px-2"
-            :label="$t('AGENT_MGMT.EDIT.PASSWORD_RESET.ADMIN_RESET_BUTTON')"
-            @click.prevent="resetPassword"
-          />
-        </div>
-        <div class="w-[50%] flex justify-end items-center gap-2">
+      <div
+        class="flex flex-wrap items-center justify-between w-full gap-2 px-0 py-2"
+      >
+        <Button
+          v-if="provider !== 'saml'"
+          ghost
+          type="button"
+          icon="i-lucide-lock-keyhole"
+          class="!px-2"
+          :label="$t('AGENT_MGMT.EDIT.PASSWORD_RESET.ADMIN_RESET_BUTTON')"
+          @click.prevent="resetPassword"
+        />
+        <div v-else />
+        <div class="flex items-center gap-2">
           <Button
             faded
             slate

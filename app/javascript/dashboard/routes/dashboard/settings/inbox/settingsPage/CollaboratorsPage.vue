@@ -199,6 +199,7 @@ const fetchAttachedTeams = async () => {
       name: agent.name,
       email: agent.email,
       urgent: Boolean(agent.urgent),
+      manual: Boolean(agent.manual),
     }));
 
     // reset & repopulate configs from server state
@@ -588,6 +589,7 @@ onMounted(async () => {
       :inbox="inbox"
       :agents="derivedAgents"
       @updated="derivedAgents = $event"
+      @refresh="fetchAttachedTeams"
     />
     <SettingsAccordion
       :title="$t('INBOX_MGMT.SETTINGS_POPUP.AGENT_ASSIGNMENT')"

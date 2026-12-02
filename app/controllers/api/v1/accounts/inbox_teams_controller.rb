@@ -22,6 +22,7 @@ class Api::V1::Accounts::InboxTeamsController < Api::V1::Accounts::BaseControlle
     @teams = @inbox.teams
     @agents = @inbox.members.uniq
     @urgent_user_ids = @inbox.inbox_members.where(urgent: true).pluck(:user_id)
+    @manual_user_ids = @inbox.inbox_members.manual.pluck(:user_id)
   end
 
   def sync_inbox_teams
