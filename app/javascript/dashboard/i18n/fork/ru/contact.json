@@ -1,0 +1,10 @@
+{
+  "CONTACT_PANEL": {
+    "LABELS": {
+      "CONTACT": {
+        "PIN": "Закрепить",
+        "UNPIN": "Открепить"
+      }
+    }
+  }
+}
