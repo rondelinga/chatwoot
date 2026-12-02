@@ -18,11 +18,6 @@
       "CANCEL": "Отмена",
       "CONFIRM": "Заблокировать"
     },
-    "AUTHORIZATION": {
-      "LABEL": "Авторизация",
-      "AUTHORIZED": "Авторизован",
-      "NOT_AUTHORIZED": "Не авторизован"
-    },
     "LABELS": {
       "CONTACT": {
         "PIN": "Закрепить",
