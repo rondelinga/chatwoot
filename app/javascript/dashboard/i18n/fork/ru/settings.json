@@ -1,4 +1,16 @@
 {
+  "PROFILE_SETTINGS": {
+    "FORM": {
+      "INBOX": {
+        "LABEL": "Инбоксы",
+        "PLACEHOLDER": "Выберите инбоксы"
+      },
+      "TEAM": {
+        "LABEL": "Команды",
+        "PLACEHOLDER": "Выберите команды"
+      }
+    }
+  },
   "SIDEBAR": {
     "SUPERVISION": "Супервизия",
     "SUPERVISION_SUPERVISE": "Наблюдение",
