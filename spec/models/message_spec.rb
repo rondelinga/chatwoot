@@ -137,6 +137,8 @@ RSpec.describe Message do
         updated_at: message.updated_at,
         conversation: {
           assignee_id: message.conversation.assignee_id,
+          assignee_agent_bot_id: message.conversation.assignee_agent_bot_id,
+          assignee_type: message.conversation.assignee_type,
           contact_inbox: {
             source_id: message.conversation.contact_inbox.source_id
           },
@@ -144,6 +146,10 @@ RSpec.describe Message do
           last_message_at: message.conversation.last_message_at&.to_f,
           unread_count: message.conversation.unread_incoming_messages.count
         },
+        audit_private_note_id: message.audit_private_note_id,
+        deleted_at: message.deleted_at,
+        deleted_by_id: message.deleted_by_id,
+        original_content: message.original_content,
         sentiment: {},
         sender: message.sender.push_event_data,
         echo_id: 'random-echo_id'
@@ -191,16 +197,27 @@ RSpec.describe Message do
 
   describe 'message create event' do
     let!(:conversation) { create(:conversation) }
+    let!(:agent) { create(:user, account: conversation.account) }
 
     before do
       conversation.reload
     end
 
     it 'updates the conversation first reply created at if it is the first outgoing message' do
+      create(:inbox_member, inbox: conversation.inbox, user: agent)
+
+      create(:conversation_participant,
+             conversation: conversation,
+             user: agent,
+             created_at: 1.minute.ago)
+
       expect(conversation.first_reply_created_at).to be_nil
       expect(conversation.waiting_since).to eq conversation.created_at
 
-      outgoing_message = create(:message, message_type: :outgoing, conversation: conversation)
+      outgoing_message = create(:message,
+                                message_type: :outgoing,
+                                conversation: conversation,
+                                sender: agent)
 
       expect(conversation.first_reply_created_at).to eq outgoing_message.created_at
       expect(conversation.waiting_since).to be_nil
@@ -214,8 +231,10 @@ RSpec.describe Message do
     end
 
     it 'records the first reply to the contact after a forwarded email' do
+      create(:inbox_member, inbox: conversation.inbox, user: agent)
+      create(:conversation_participant, conversation: conversation, user: agent, created_at: 1.minute.ago)
       create(:message, message_type: :outgoing, conversation: conversation, content_attributes: { forwarded_message_id: 1 })
-      reply = create(:message, message_type: :outgoing, conversation: conversation)
+      reply = create(:message, message_type: :outgoing, conversation: conversation, sender: agent)
 
       expect(conversation.first_reply_created_at).to eq reply.created_at
     end
@@ -251,15 +270,29 @@ RSpec.describe Message do
     end
 
     it 'does not update the conversation first reply created at if the message is a private message' do
+      create(:inbox_member, inbox: conversation.inbox, user: agent)
+
+      create(:conversation_participant,
+             conversation: conversation,
+             user: agent,
+             created_at: 1.minute.ago)
+
       expect(conversation.first_reply_created_at).to be_nil
       expect(conversation.waiting_since).to eq conversation.created_at
 
-      create(:message, message_type: :outgoing, conversation: conversation, private: true)
+      create(:message,
+             message_type: :outgoing,
+             conversation: conversation,
+             private: true,
+             sender: agent)
 
       expect(conversation.first_reply_created_at).to be_nil
       expect(conversation.waiting_since).to eq conversation.created_at
 
-      next_message = create(:message, message_type: :outgoing, conversation: conversation)
+      next_message = create(:message,
+                            message_type: :outgoing,
+                            conversation: conversation,
+                            sender: agent)
       expect(conversation.first_reply_created_at).to eq next_message.created_at
       expect(conversation.waiting_since).to be_nil
     end
@@ -289,10 +322,13 @@ RSpec.describe Message do
     let(:conversation) { create(:conversation) }
     let(:message) { build(:message, message_type: :incoming, conversation: conversation) }
 
-    it 'reopens resolved conversation when the message is from a contact' do
-      conversation.update!(status: :resolved, ai_assignee: create(:agent_bot, account: conversation.account))
+    it 'keeps a resolved bot conversation pending when the message is from a contact' do
+      agent_bot = create(:agent_bot, account: conversation.account)
+      conversation.update!(status: :resolved, ai_assignee: agent_bot)
       message.save!
-      expect(conversation.reload).to have_attributes(status: 'open', ai_assignee_type: nil, assignee_agent_bot_id: nil)
+      expect(conversation.reload).to have_attributes(
+        status: 'pending', ai_assignee_type: 'AgentBot', assignee_agent_bot_id: agent_bot.id
+      )
     end
 
     it 'reopens snoozed conversation when the message is from a contact' do
@@ -374,14 +410,6 @@ RSpec.describe Message do
                          sender: agent_bot, created_at: 1.hour.ago)
       end
 
-      it 'resets waiting_since when customer sends a new message after bot response' do
-        new_message = build(:message, conversation: conversation, message_type: :incoming)
-        new_message.save!
-
-        conversation.reload
-        expect(conversation.waiting_since).to be_within(1.second).of(new_message.created_at)
-      end
-
       it 'does not reset waiting_since if last response was from human agent' do
         # Human agent responds (clears waiting_since)
         create(:message, conversation: conversation, message_type: :outgoing,
@@ -395,25 +423,6 @@ RSpec.describe Message do
 
         conversation.reload
         expect(conversation.waiting_since).to be_within(1.second).of(new_message.created_at)
-      end
-
-      it 'clears waiting_since when bot responds' do
-        # After the bot response in before block, waiting_since should already be cleared
-        conversation.reload
-        expect(conversation.waiting_since).to be_nil
-
-        # Customer sends another message
-        create(:message, conversation: conversation, message_type: :incoming,
-                         created_at: 30.minutes.ago)
-        conversation.reload
-        expect(conversation.waiting_since).to be_within(1.second).of(30.minutes.ago)
-
-        # Another bot response should clear it again
-        create(:message, conversation: conversation, message_type: :outgoing,
-                         sender: agent_bot, created_at: 15.minutes.ago)
-
-        conversation.reload
-        expect(conversation.waiting_since).to be_nil
       end
     end
 

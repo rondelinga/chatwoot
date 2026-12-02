@@ -4,6 +4,83 @@ ru:
   queue:
     notifications:
       agent_went_offline: Чат был снят с оператора %{agent_name}, так как он перешёл в офлайн
+  reports:
+    agent_activity_csv:
+      agent_name: Имя оператора
+      email: Email
+      total_active_hours: Всего активных часов
+      online_hours: Онлайн (часы)
+      busy_hours: Занят (часы)
+      offline_hours: Оффлайн (часы)
+      current_status: Текущий статус
+    conversation_details_csv:
+      conversation_id: ID чата
+      created_at: Дата и время начала
+      inbox_name: Источник
+      team_name: Группа
+      contact_email: Почта клиента
+      agent_nick: Ник оператора %{index}
+      duration: Длительность диалога
+      chat_resolution: Общее время до решения
+      first_response_time: Время первого ответа
+      avg_response_time: Среднее время ответа
+      csat_score: Оценка чата (CSAT)
+      csat_feedback: Комментарий к оценке
+      queue_entered_at: Чат попал в очередь
+      queue_accepted_at: Чат принят оператором
+      queue_left_at: Чат покинул очередь без ответа
+      queue_exit_reason: Причина выхода из очереди
+      label: Категория %{index}
+      contact_name: Имя клиента
+      chat_custom: 'Кастом инфо о чате: %{attr}'
+      contact_custom: 'Кастом инфо о контакте: %{attr}'
+      contact_additional: 'Дополнительная инфо: %{attr}'
+      agent_chat_duration: Общее время длительности чата агентов
+      agent_chat_duration_individual: Длительность диалога оператора %{index}
+    agent_csv:
+      agent_chat_duration: Среднее время длительности чатов
+      csat_score: Оценка CSAT
+    inbox_csv:
+      csat_score: Оценка CSAT
+    label_csv:
+      csat_score: Оценка CSAT
+    overview:
+      open_conversations: Открытые диалоги
+      agent_status: Статус агентов
+      conversation_traffic: Трафик диалогов
+      resolutions: Резолюции
+      by_agents: Диалоги по агентам
+      by_teams: Диалоги по командам
+    overview_csv:
+      period: Период отчёта
+      open: Открытые
+      unattended: Без ответа
+      unassigned: Не назначены
+      pending: В ожидании
+      resolved: Решенных
+      status: Статус
+      count: Количество
+      data: Дата
+      no_data: Нет данных
+      hour: Час
+      agent: Агент
+      team: Команда
+      resolutions_count: Количество резолюций
+      avg_resolution_time: Среднее время резолюции
+    metrics:
+      resolutions_count: Количество резолюций
+      avg_resolution_time: Среднее время резолюции
+    bot_csv:
+      bot_name: Бот
+      conversations_count: Количество диалогов
+      avg_first_response_time: Среднее время первого ответа
+      avg_reply_time: Среднее время ожидания клиента
+      avg_resolution_time: Среднее время завершения
+    team_csv:
+      csat_score: Оценка CSAT
+    csat:
+      headers:
+        chat_created_at: Дата создания чата
   conversations:
     activity:
       routing:

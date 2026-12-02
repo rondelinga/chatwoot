@@ -112,6 +112,7 @@ RSpec.describe '/api/v1/widget/conversations/toggle_typing', type: :request do
 
     it 'merges the visitor into the identified contact with the same email' do
       identified_contact = create(:contact, account: account, identifier: 'customer-1', email: 'contact-email@chatwoot.com', name: 'Customer')
+      create(:contact_inbox, contact: identified_contact, inbox: web_widget.inbox)
 
       post '/api/v1/widget/conversations',
            headers: { 'X-Auth-Token' => token },
@@ -127,6 +128,7 @@ RSpec.describe '/api/v1/widget/conversations/toggle_typing', type: :request do
     it 'keeps the visitor apart from an identified contact on an inbox that requires identity validation' do
       web_widget.update!(hmac_mandatory: true)
       identified_contact = create(:contact, account: account, identifier: 'customer-1', email: 'contact-email@chatwoot.com')
+      create(:contact_inbox, contact: identified_contact, inbox: web_widget.inbox)
 
       post '/api/v1/widget/conversations',
            headers: { 'X-Auth-Token' => token },
@@ -140,6 +142,7 @@ RSpec.describe '/api/v1/widget/conversations/toggle_typing', type: :request do
 
     it 'does not update the name if the contact already exist' do
       existing_contact = create(:contact, account: account, email: 'contact-email@chatwoot.com')
+      create(:contact_inbox, contact: existing_contact, inbox: web_widget.inbox)
 
       post '/api/v1/widget/conversations',
            headers: { 'X-Auth-Token' => token },
@@ -189,6 +192,7 @@ RSpec.describe '/api/v1/widget/conversations/toggle_typing', type: :request do
 
     it 'saves contact custom attributes on the surviving contact when merged into an existing contact' do
       existing_contact = create(:contact, account: account, email: 'contact-email@chatwoot.com', custom_attributes: { 'cpf' => 'old-value' })
+      create(:contact_inbox, contact: existing_contact, inbox: web_widget.inbox)
 
       post '/api/v1/widget/conversations',
            headers: { 'X-Auth-Token' => token },
@@ -232,6 +236,34 @@ RSpec.describe '/api/v1/widget/conversations/toggle_typing', type: :request do
 
       expect(response).to have_http_status(:success)
       expect(contact_inbox.reload.contact.phone_number).to be_nil
+    end
+
+    context 'when the inbox uses like/dislike csat' do
+      before { web_widget.inbox.update!(csat_survey_enabled: true, csat_config: { 'display_type' => 'like_dislike' }) }
+
+      it 'posts the rating hint before the first contact message' do
+        post '/api/v1/widget/conversations',
+             headers: { 'X-Auth-Token' => token },
+             params: conversation_params,
+             as: :json
+
+        expect(response).to have_http_status(:success)
+        messages = Conversation.find_by(display_id: response.parsed_body['id'], account: account).messages.order(:id)
+        expect(messages.map(&:message_type)).to eq(%w[template incoming])
+        expect(messages.first.content).to eq(I18n.t('conversations.templates.csat_like_dislike_hint'))
+      end
+
+      it 'does not post the hint when it is disabled' do
+        web_widget.inbox.update!(csat_config: { 'display_type' => 'like_dislike', 'like_dislike_hint_enabled' => false })
+
+        post '/api/v1/widget/conversations',
+             headers: { 'X-Auth-Token' => token },
+             params: conversation_params,
+             as: :json
+
+        messages = Conversation.find_by(display_id: response.parsed_body['id'], account: account).messages
+        expect(messages.map(&:message_type)).to eq(%w[incoming])
+      end
     end
   end
 

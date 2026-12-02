@@ -1,13 +1,12 @@
 <script>
-import V4Button from 'dashboard/components-next/button/Button.vue';
+import DownloadDropdown from 'dashboard/components/DownloadDropdown.vue';
+import { useReportDownloadOptions } from 'dashboard/composables/useReportDownloadOptions';
 import { useAlert, useTrack } from 'dashboard/composables';
-import ReportFilters from './components/ReportFilters.vue';
+import AdvancedReportFilters from 'dashboard/routes/dashboard/settings/reports/components/AdvancedReportFilters.vue';
 import { GROUP_BY_FILTER } from './constants';
 import { REPORTS_EVENTS } from '../../../../helper/AnalyticsHelper/events';
+import { generateFileName } from 'dashboard/helper/downloadHelper';
 import ReportContainer from './ReportContainer.vue';
-import ReportExport from './conversationExports/ReportExport.vue';
-import { reportExportFilters } from './conversationExports/selection';
-import { useConversationExportAccess } from './conversationExports/useConversationExportAccess';
 import ReportHeader from './components/ReportHeader.vue';
 
 const REPORTS_KEYS = {
@@ -15,6 +14,7 @@ const REPORTS_KEYS = {
   INCOMING_MESSAGES: 'incoming_messages_count',
   OUTGOING_MESSAGES: 'outgoing_messages_count',
   FIRST_RESPONSE_TIME: 'avg_first_response_time',
+  RESOLUTION_TIME_WITHOUT_BOT: 'avg_resolution_time_without_bot',
   RESOLUTION_TIME: 'avg_resolution_time',
   RESOLUTION_COUNT: 'resolutions_count',
   REPLY_TIME: 'reply_time',
@@ -23,37 +23,30 @@ const REPORTS_KEYS = {
 export default {
   name: 'ConversationReports',
   components: {
-    ReportExport,
     ReportHeader,
-    ReportFilters,
+    AdvancedReportFilters,
     ReportContainer,
-    V4Button,
+    DownloadDropdown,
   },
   setup() {
-    return { canExport: useConversationExportAccess() };
+    const { downloadOptions } = useReportDownloadOptions();
+    return { downloadOptions };
   },
   data() {
     return {
-      exportFilters: null,
       from: 0,
       to: 0,
       groupBy: GROUP_BY_FILTER[1],
       businessHours: false,
+      selectedAgents: [],
+      selectedInboxes: [],
+      timeRange: {
+        since: '00:00',
+        until: '23:59',
+      },
     };
   },
   methods: {
-    openExport() {
-      const { from, to } = this;
-      this.exportFilters = reportExportFilters({ from, to });
-    },
-    closeExport() {
-      this.exportFilters = null;
-      if (this.$route.query.action === 'export') {
-        const query = { ...this.$route.query };
-        delete query.action;
-        this.$router.replace({ query });
-      }
-    },
     fetchAllData() {
       this.fetchAccountSummary();
       this.fetchChartData();
@@ -72,6 +65,7 @@ export default {
         'OUTGOING_MESSAGES',
         'FIRST_RESPONSE_TIME',
         'RESOLUTION_TIME',
+        'RESOLUTION_TIME_WITHOUT_BOT',
         'RESOLUTION_COUNT',
         'REPLY_TIME',
       ].forEach(async key => {
@@ -86,25 +80,67 @@ export default {
       });
     },
     getRequestPayload() {
-      const { from, to, groupBy, businessHours } = this;
+      const {
+        from,
+        to,
+        groupBy,
+        businessHours,
+        timeRange,
+        selectedAgents,
+        selectedInboxes,
+      } = this;
 
       return {
         from,
         to,
         groupBy: groupBy?.period,
         businessHours,
+        timeRange,
+        userIds: selectedAgents.map(agent => agent.id),
+        inboxIds: selectedInboxes.map(inbox => inbox.id),
       };
     },
-    onFilterChange({ from, to, groupBy, businessHours }) {
+    downloadConversationReports(option) {
+      const { from, to, timeRange, selectedAgents, selectedInboxes } = this;
+      // Извлекаем значение формата из объекта опции
+      const format = option?.value || option || 'csv';
+      const fileName = generateFileName({
+        type: 'conversation',
+        to,
+        businessHours: this.businessHours,
+        format,
+      });
+      this.$store.dispatch('downloadConversationsSummaryReports', {
+        from,
+        to,
+        format,
+        fileName,
+        businessHours: this.businessHours,
+        timeRange,
+        userIds: selectedAgents.map(agent => agent.id),
+        inboxIds: selectedInboxes.map(inbox => inbox.id),
+      });
+    },
+    onFilterChange({
+      from,
+      to,
+      groupBy,
+      businessHours,
+      timeRange,
+      selectedAgents,
+      selectedInbox,
+    }) {
       this.from = from;
       this.to = to;
       this.groupBy = groupBy;
       this.businessHours = businessHours;
-      if (this.$route.query.action === 'export') this.openExport();
+      this.timeRange = timeRange;
+      this.selectedAgents = selectedAgents || [];
+      this.selectedInboxes = selectedInbox || [];
       this.fetchAllData();
 
       useTrack(REPORTS_EVENTS.FILTER_REPORT, {
-        filterValue: { from, to, groupBy, businessHours },
+        filterValue: { from, to, groupBy, businessHours, timeRange },
         reportType: 'conversations',
       });
     },
@@ -114,24 +150,19 @@ export default {
 
 <template>
   <ReportHeader :header-title="$t('REPORT.HEADER')">
-    <V4Button
-      v-if="canExport"
-      :disabled="!from"
+    <DownloadDropdown
       :label="$t('REPORT.DOWNLOAD_CONVERSATION_REPORTS')"
-      icon="i-ph-download-simple"
-      size="sm"
-      @click="openExport"
+      :options="downloadOptions"
+      @select="downloadConversationReports"
     />
   </ReportHeader>
-  <ReportExport
-    v-if="canExport && exportFilters"
-    :initial-filters="exportFilters"
-    @close="closeExport"
-  />
-  <div class="flex flex-col">
-    <ReportFilters
-      :show-entity-filter="false"
-      show-group-by
+  <div class="flex flex-col gap-3">
+    <AdvancedReportFilters
+      section="conversation"
+      show-agents-filter
+      show-inbox-filter
+      show-group-by-filter
+      show-time-range-filter
       @filter-change="onFilterChange"
     />
     <ReportContainer
