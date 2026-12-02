@@ -18,11 +18,6 @@
       "CANCEL": "Cancel",
       "CONFIRM": "Mute"
     },
-    "AUTHORIZATION": {
-      "LABEL": "Is Authorized",
-      "AUTHORIZED": "Authorized",
-      "NOT_AUTHORIZED": "Not Authorized"
-    },
     "LABELS": {
       "CONTACT": {
         "PIN": "Pin",
