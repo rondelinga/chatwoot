@@ -38,6 +38,8 @@
       "QUEUE_ENABLED": "Enable queue",
       "LIMIT_ENABLED": "Enable global chat limit",
       "LIMIT_VALUE": "Enter the maximum number of active chats",
+      "BUSY_TO_OFFLINE_ENABLED": "Enable busy to offline reset",
+      "BUSY_TO_OFFLINE_TIMEOUT": "Enter the timeout in minutes",
       "AUTO_RESOLVE_PENDING_DURATION": {
         "LABEL": "Inactivity duration for pending resolution",
         "HELP": "Duration after a conversation should auto resolve if there is no activity",
