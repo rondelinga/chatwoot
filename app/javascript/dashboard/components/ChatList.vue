@@ -377,6 +377,10 @@ const showEndOfListMessage = computed(() => {
   );
 });
 
+const listStatus = computed(() => {
+  return hasAppliedFiltersOrActiveFolders.value ? 'all' : activeStatus.value;
+});
+
 const allConversationsSelected = computed(() => {
   return (
     conversationList.value.length === selectedConversations.value.length &&
@@ -1046,7 +1050,7 @@ watch(appliedFilters, () => resetBulkActions());
       :show-end-of-list-message="showEndOfListMessage"
       :show-assignee="showAssigneeInConversationCard"
       :is-on-expanded-layout="isOnExpandedLayout"
-      :active-status="activeStatus"
+      :active-status="listStatus"
       @load-more="loadMoreConversations"
     />
     <Dialog
