@@ -19,11 +19,18 @@ class Api::V1::Widget::ConversationsController < Api::V1::Widget::BaseController
   def process_update_contact
     @contact = ContactIdentifyAction.new(
       contact: @contact,
-      params: { email: contact_email, phone_number: contact_phone_number, name: contact_name, custom_attributes: contact_custom_attributes },
+      params: {
+        identifier: @contact.identifier,
+        email: contact_email,
+        phone_number: contact_phone_number,
+        name: contact_name,
+        custom_attributes: contact_custom_attributes
+      },
       contact_inbox: @contact_inbox,
       retain_original_contact_name: true,
       discard_invalid_attrs: true
     ).perform
+    @contact_inbox = @contact.contact_inboxes.find_by!(source_id: @contact_inbox.source_id)
   end
 
   def update_last_seen
@@ -60,6 +67,7 @@ class Api::V1::Widget::ConversationsController < Api::V1::Widget::BaseController
 
     unless conversation.resolved?
       conversation.status = :resolved
+      conversation.resolved_by_contact = true
       conversation.save!
     end
     head :ok
