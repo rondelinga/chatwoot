@@ -1,0 +1,35 @@
+{
+  "TEAMS_SETTINGS": {
+    "CREATE_FLOW": {
+      "AGENTS": {
+        "DESC": "Assign agents as primary or backup for this team. Conversations are distributed to primary agents first. When all primary agents reach their chat limits, backup agents receive assignments. If no agents are available, conversations go to the queue."
+      }
+    },
+    "EDIT": {
+      "API": {
+        "SUCCESS_MESSAGE": "Team updated successfully.",
+        "AGENTS_SUCCESS_MESSAGE": "Team agents updated successfully."
+      }
+    },
+    "EDIT_FLOW": {
+      "AGENTS": {
+        "DESC": "Assign agents as primary or backup for this team. Conversations are distributed to primary agents first. When all primary agents reach their chat limits, backup agents receive assignments. If no agents are available, conversations go to the queue."
+      }
+    },
+    "AGENTS": {
+      "PRIMARY": "Primary",
+      "BACKUP": "Backup",
+      "SELECT_PRIMARY": "Select as primary agent",
+      "SELECT_BACKUP": "Select as backup agent",
+      "TIER_COUNT": "{primary} primary, {backup} backup"
+    },
+    "ADD": {
+      "DESC": "Assign agents as primary or backup for this team. Conversations are distributed to primary agents first. When all primary agents reach their chat limits, backup agents receive assignments. If no agents are available, conversations go to the queue."
+    },
+    "FORM": {
+      "ASSIGNMENT_TIERS": {
+        "LABEL": "Assign primary agents before backup agents."
+      }
+    }
+  }
+}

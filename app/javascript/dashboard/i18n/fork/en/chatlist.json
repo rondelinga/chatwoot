@@ -1,0 +1,9 @@
+{
+  "CHAT_LIST": {
+    "CHAT_STATUS_FILTER_ITEMS": {
+      "queued": {
+        "TEXT": "Queued"
+      }
+    }
+  }
+}

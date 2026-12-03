@@ -1,0 +1,23 @@
+{
+  "CONVERSATION_SIDEBAR": {
+    "ACCORDION": {
+      "QUEUE_ACTIONS": "Queue Actions"
+    },
+    "QUEUE_ACTIONS": {
+      "STATUS_LABEL": "Queue status",
+      "STATUS": {
+        "WAITING": "Waiting",
+        "ASSIGNED": "Assigned",
+        "LEFT": "Left",
+        "NONE": "Not in queue"
+      },
+      "LOADING": "…",
+      "POSITION": "Position",
+      "LEAVE": "Mark as left",
+      "LEAVE_SUCCESS": "Conversation removed from queue",
+      "LEAVE_ERROR": "Could not remove conversation from queue",
+      "LOAD_ERROR": "Could not load queue status",
+      "EMPTY": "No queue entry for this conversation"
+    }
+  }
+}
