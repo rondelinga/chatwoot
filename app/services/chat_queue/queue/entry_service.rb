@@ -2,16 +2,14 @@ class ChatQueue::Queue::EntryService
   pattr_initialize [:account!]
 
   def prepare_for_queue!(conversation)
-    queued_conversation = nil
-
     Conversation.transaction do
-      locked = Conversation.lock.find(conversation.id)
-      prepare_conversation_for_queue!(locked)
-      persist_queue_record!(locked)
-      queued_conversation = locked
+      # Lock the row but save the caller's conversation, so its own events show the queued status
+      Conversation.lock.find(conversation.id)
+      prepare_conversation_for_queue!(conversation)
+      persist_queue_record!(conversation)
     end
 
-    notify(queued_conversation)
+    notify(conversation)
   end
 
   private
