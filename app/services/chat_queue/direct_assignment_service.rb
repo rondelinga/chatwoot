@@ -18,9 +18,9 @@ class ChatQueue::DirectAssignmentService
     locked_conversation = Conversation.lock.find(conversation.id)
     return nil if locked_conversation.assignee_id.present? || !allowed?(locked_conversation)
 
-    locked_conversation.update!(assignee: agent, status: :open, updated_at: Time.current)
-    notify_assigned(locked_conversation, cid)
-    locked_conversation
+    conversation.update!(assignee: agent, status: :open, updated_at: Time.current)
+    notify_assigned(conversation, cid)
+    conversation
   end
 
   def limit_guard
