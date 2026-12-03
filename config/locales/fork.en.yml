@@ -1,0 +1,17 @@
+# Fork translations kept apart from config/locales/en.yml, so a rebase on upstream does not
+# conflict on them. Loaded after en.yml: keys here add to or override the upstream ones.
+en:
+  queue:
+    notifications:
+      queue_message: All agents are currently busy. We will connect you to a free agent as soon as one is available.
+      assigned_message: An agent has joined the conversation.
+      agent_went_offline: The conversation was unassigned from %{agent_name} because they went offline
+  conversations:
+    activity:
+      routing:
+        team_assigned_with_type: Conversation assigned to team "%{team_name}" based on routing type "%{routing_type_name}"
+        team_assigned_default: Conversation assigned to team "%{team_name}" (default routing)
+        bot_assigned_with_type: Bot "%{bot_name}" assigned based on routing type "%{routing_type_name}"
+        bot_assigned_default: Bot "%{bot_name}" assigned (default routing)
+      status:
+        queued: Conversation was marked as queued

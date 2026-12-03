@@ -1,0 +1,9 @@
+{
+  "INBOX_MGMT": {
+    "ASSIGNMENT": {
+      "METHOD": {
+        "LEAST_BUSY": "Least busy"
+      }
+    }
+  }
+}

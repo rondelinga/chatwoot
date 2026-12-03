@@ -1,0 +1,14 @@
+{
+  "GENERAL_SETTINGS": {
+    "FORM": {
+      "QUEUE_MESSAGE": {
+        "LABEL": "Custom queue message",
+        "HELP": "Message sent to the customer if conversation is in queue",
+        "PLACEHOLDER": "All agents are currently busy. We will connect you to a free agent as soon as one is available."
+      },
+      "QUEUE_ENABLED": "Enable queue",
+      "LIMIT_ENABLED": "Enable global chat limit",
+      "LIMIT_VALUE": "Enter the maximum number of active chats"
+    }
+  }
+}

@@ -7,25 +7,28 @@ class Api::V1::Accounts::CannedResponsesController < Api::V1::Accounts::BaseCont
   end
 
   def create
-    @canned_response = Current.account.canned_responses.new(canned_response_params.merge(created_by: Current.user))
-    @canned_response.save!
+    result = save_canned_response
+    return render_canned_response_error(result.error) if result.error
+
+    @canned_response = result.canned_response
   end
 
   def update
-    @canned_response.assign_attributes(canned_response_params)
-    @canned_response.created_by = Current.user if @canned_response.visibility_changed?
-    @canned_response.save!
+    result = save_canned_response(@canned_response)
+    return render_canned_response_error(result.error) if result.error
+
+    @canned_response = result.canned_response
   end
 
   def destroy
-    @canned_response.destroy!
+    CannedResponses::DestroyService.new(canned_response: @canned_response, user: current_user).perform
     head :ok
   end
 
   private
 
   def fetch_canned_response
-    @canned_response = visible_canned_responses.find(params[:id])
+    @canned_response = Current.account.canned_responses.find(params[:id])
   end
 
   def validate_files
@@ -48,19 +51,34 @@ class Api::V1::Accounts::CannedResponsesController < Api::V1::Accounts::BaseCont
     end
   end
 
-  def canned_responses
-    if params[:search]
-      search = params[:search].delete("\0")
-      visible_canned_responses
-        .where('short_code ILIKE :search OR content ILIKE :search', search: "%#{search}%")
-        .order_by_search(search)
-
-    else
-      visible_canned_responses
-    end
+  def scope_ids
+    {
+      user_ids: params[:user_ids],
+      team_ids: params[:team_ids],
+      inbox_ids: params[:inbox_ids]
+    }
   end
 
-  def visible_canned_responses
-    Current.account.canned_responses.visible_to(Current.user)
+  def canned_responses
+    Current.account.canned_responses.listed_for(
+      current_user,
+      include_all: params[:all],
+      inbox_id: params[:inbox_id],
+      search: params[:search]
+    )
+  end
+
+  def save_canned_response(canned_response = nil)
+    CannedResponses::SaveService.new(
+      account: Current.account,
+      user: current_user,
+      canned_response: canned_response,
+      attributes: canned_response_params,
+      scope_ids: scope_ids
+    ).perform
+  end
+
+  def render_canned_response_error(error)
+    render json: { error: error }, status: :unprocessable_entity
   end
 end
