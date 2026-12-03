@@ -1,0 +1,18 @@
+{
+  "SIDEBAR": {
+    "ROUTING_TYPES": "Routing Types",
+    "REPORTS_QUEUED_CUSTOMERS": "Queued customers"
+  },
+  "ASSIGNMENT_POLICY": {
+    "AGENT_ASSIGNMENT_POLICY": {
+      "FORM": {
+        "ASSIGNMENT_ORDER": {
+          "LEAST_BUSY": {
+            "LABEL": "Least busy",
+            "DESCRIPTION": "Assign to the agent with the fewest open conversations. If several match, pick the one who closed a chat least recently."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+# Fork translations kept apart from config/locales/ru.yml, so a rebase on upstream does not
+# conflict on them. Loaded after ru.yml: keys here add to or override the upstream ones.
+ru:
+  queue:
+    notifications:
+      agent_went_offline: Чат был снят с оператора %{agent_name}, так как он перешёл в офлайн
+  conversations:
+    activity:
+      routing:
+        team_assigned_with_type: Диалог назначен команде «%{team_name}» по типу маршрутизации «%{routing_type_name}»
+        team_assigned_default: Диалог назначен команде «%{team_name}» (маршрутизация по умолчанию)
+        bot_assigned_with_type: Назначен бот «%{bot_name}» по типу маршрутизации «%{routing_type_name}»
+        bot_assigned_default: Назначен бот «%{bot_name}» (маршрутизация по умолчанию)
