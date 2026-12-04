@@ -50,8 +50,9 @@ module AutoAssignmentHandlerOverride
   def run_queue_assignment
     return unless assignment_trigger_event?
     return unless queue_assignment_eligible?
+    return handle_queue_assignment if saved_change_to_id?
 
-    handle_queue_assignment
+    ActiveRecord.after_all_transactions_commit { handle_queue_assignment }
   end
 
   # V2 only; legacy team changes are assigned in run_legacy_auto_assignment

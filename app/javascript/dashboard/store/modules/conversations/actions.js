@@ -314,7 +314,13 @@ const actions = {
     }
     if (!seed[0]?.id) return;
 
-    chat.messages = seed;
+    const seedIds = new Set(seed.map(message => message.id));
+    const newerMessages = (chat.messages || []).filter(
+      message =>
+        !seedIds.has(message.id) &&
+        (typeof message.id !== 'number' || message.id > seed[0].id)
+    );
+    chat.messages = [...seed, ...newerMessages];
     delete chat.dataFetched;
     chat.allMessagesLoaded = false;
 

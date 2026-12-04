@@ -139,6 +139,48 @@ RSpec.describe ChatQueue::ProcessQueueJob, type: :job do
     expect(older.status).to eq('queued')
   end
 
+  it 'assigns an inbox-lane chat to a manual collaborator' do
+    manual_agent = create(:user, account: account, role: :agent)
+    create(:inbox_member, :manual, inbox: inbox, user: manual_agent)
+    allow(OnlineStatusTracker).to receive(:get_available_users).and_return(
+      manual_agent.id.to_s => 'online'
+    )
+
+    conversation = create(:conversation, account: account, inbox: inbox, assignee: agent_b)
+    conversation.update_columns( # rubocop:disable Rails/SkipsModelValidations
+      assignee_id: nil,
+      status: Conversation.statuses[:queued],
+      team_id: nil
+    )
+    ConversationQueue.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      status: :waiting,
+      queued_at: 1.hour.ago
+    )
+
+    described_class.perform_now(account.id)
+
+    expect(conversation.reload.assignee).to eq(manual_agent)
+    expect(conversation.status).to eq('open')
+  end
+
+  it 'does not assign a team-lane chat to a manual collaborator outside that team' do
+    manual_agent = create(:user, account: account, role: :agent)
+    create(:inbox_member, :manual, inbox: inbox, user: manual_agent)
+    allow(OnlineStatusTracker).to receive(:get_available_users).and_return(
+      manual_agent.id.to_s => 'online'
+    )
+
+    waiting = enqueue(team_b, queued_at: 1.hour.ago)
+
+    described_class.perform_now(account.id)
+
+    expect(waiting.reload.assignee).to be_nil
+    expect(waiting.status).to eq('queued')
+  end
+
   it 'keeps queue order when the urgent collaborator is offline' do
     priority_inbox = create(:inbox, account: account, enable_auto_assignment: true)
     create(:inbox_member, inbox: priority_inbox, user: agent_a)
