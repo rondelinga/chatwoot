@@ -67,7 +67,7 @@ class ConversationReplyMailer < ApplicationMailer
     @account = @conversation.account
     @contact = @conversation.contact
     @agent = @conversation.assignee
-    @inbox = @conversation.inbox
+    @inbox = @conversation.inbox.reload
     @channel = @inbox.channel
     Current.account = @account
     Current.inbox = @inbox

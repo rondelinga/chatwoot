@@ -1,10 +1,5 @@
 <script>
-import {
-  computed,
-  defineAsyncComponent,
-  getCurrentInstance,
-  useTemplateRef,
-} from 'vue';
+import { defineAsyncComponent, getCurrentInstance, useTemplateRef } from 'vue';
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';

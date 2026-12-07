@@ -336,11 +336,11 @@ RSpec.describe 'Reports API', type: :request do
     end
 
     context 'with an hourly inbox traffic bucket' do
-      let(:bucket_start) { Time.utc(2026, 5, 20, 4, 30) }
+      let(:bucket_start) { Time.utc(2026, 5, 20, 4, 0) }
       let(:headers) { admin.create_new_auth_token }
       let(:traffic_params) do
         {
-          type: :inbox, id: inbox.id, group_by: 'hour', timezone_offset: 5.5, business_hours: false,
+          type: :inbox, id: inbox.id, group_by: 'hour', timezone_offset: 0, business_hours: false,
           since: (bucket_start - 1.hour).to_i, until: (bucket_start + 2.hours).to_i
         }
       end

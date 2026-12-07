@@ -14,6 +14,16 @@ class MessageFinder
 
   private
 
+  def conversation_records(page)
+    records = [@conversation.inbox]
+    records.push(@conversation.contact, @conversation.account) if page.any? { |message| sent_by_conversation_contact?(message) }
+    records.compact
+  end
+
+  def sent_by_conversation_contact?(message)
+    message.sender_type == 'Contact' && message.sender_id == @conversation.contact_id
+  end
+
   def conversation_messages
     @conversation.messages.not_deleted.includes(:attachments, :sender, sender: { avatar_attachment: [:blob] })
   end

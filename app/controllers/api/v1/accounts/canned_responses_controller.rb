@@ -10,14 +10,14 @@ class Api::V1::Accounts::CannedResponsesController < Api::V1::Accounts::BaseCont
     result = save_canned_response
     return render_canned_response_error(result.error) if result.error
 
-    render json: result.canned_response.as_json(include: :canned_response_scopes)
+    @canned_response = result.canned_response
   end
 
   def update
     result = save_canned_response(@canned_response)
     return render_canned_response_error(result.error) if result.error
 
-    render json: result.canned_response.as_json(include: :canned_response_scopes)
+    @canned_response = result.canned_response
   end
 
   def destroy
@@ -31,8 +31,22 @@ class Api::V1::Accounts::CannedResponsesController < Api::V1::Accounts::BaseCont
     @canned_response = Current.account.canned_responses.find(params[:id])
   end
 
+  def validate_files
+    return unless params.key?(:files)
+    return if params[:files].is_a?(Array) && file_blobs.all?
+
+    render_could_not_create_error(I18n.t('errors.attachments.invalid'))
+  end
+
   def canned_response_params
-    params.require(:canned_response).permit(:short_code, :content, :visibility)
+    permitted = params.require(:canned_response).permit(:short_code, :content, :visibility)
+    params.key?(:files) ? permitted.merge(files: file_blobs) : permitted
+  end
+
+  def file_blobs
+    @file_blobs ||= params[:files].uniq.first(Message::NUMBER_OF_PERMITTED_ATTACHMENTS + 1).map do |signed_id|
+      AccountBlobFinder.new(Current.account).find_signed(signed_id)
+    end
   end
 
   def scope_ids

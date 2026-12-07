@@ -166,6 +166,7 @@ en:
       not_found: Assignment policy not found
     attachments:
       invalid: Invalid attachment
+      too_many: 'cannot be more than %{limit}'
     notification_sounds:
       missing: Please choose an audio file
       invalid_type: File type is not supported. Use MP3, WAV, or OGG
