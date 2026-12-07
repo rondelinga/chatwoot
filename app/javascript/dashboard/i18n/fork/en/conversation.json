@@ -1,4 +1,9 @@
 {
+  "CONVERSATION": {
+    "DELETED_AUDIT_NOTE": {
+      "BADGE": "Deleted"
+    }
+  },
   "CONVERSATION_SIDEBAR": {
     "ACCORDION": {
       "QUEUE_ACTIONS": "Queue Actions"

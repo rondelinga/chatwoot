@@ -6,6 +6,12 @@
         "PLACEHOLDER": "Введите публичное название или оставьте пустым для использования внутреннего названия"
       }
     },
+    "SETTINGS_POPUP": {
+      "QUEUE_NOTIFICATION": "Отправлять email-уведомление об очереди",
+      "QUEUE_NOTIFICATION_SUB_TEXT": "Уведомлять контакта по email, когда его диалог добавлен в очередь.",
+      "RESOLUTION_NOTIFICATION": "Отправлять email-уведомление о завершении диалога",
+      "RESOLUTION_NOTIFICATION_SUB_TEXT": "Уведомлять контакта по email, когда его диалог автоматически завершается."
+    },
     "ASSIGNMENT": {
       "METHOD": {
         "LEAST_BUSY": "Least busy"

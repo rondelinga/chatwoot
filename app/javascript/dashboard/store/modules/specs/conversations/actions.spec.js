@@ -794,12 +794,15 @@ describe('#deleteMessage', () => {
   it('sends correct actions if API is success', async () => {
     const [conversationId, messageId] = [1, 1];
     axios.delete.mockResolvedValue({
-      data: { id: 1, content: 'deleted' },
+      data: { id: 1, deleted: true, deleted_at: '2026-09-23T14:32:00Z' },
     });
     await actions.deleteMessage({ commit }, { conversationId, messageId });
     expect(commit.mock.calls).toEqual([
-      [types.ADD_MESSAGE, { id: 1, content: 'deleted' }],
-      [types.DELETE_CONVERSATION_ATTACHMENTS, { id: 1, content: 'deleted' }],
+      [types.DELETE_MESSAGE, { conversationId, id: messageId }],
+      [
+        types.DELETE_CONVERSATION_ATTACHMENTS,
+        { id: messageId, conversation_id: conversationId, status: 'sent' },
+      ],
     ]);
   });
   it('sends no actions if API is error', async () => {
@@ -1036,9 +1039,9 @@ describe('#addMentions', () => {
       });
     });
 
-    it('should not dispatch fetchPreviousMessages if dataFetched is already set', async () => {
+    it('reloads messages instead of fetching previous messages if dataFetched is already set', async () => {
       const localCommit = vi.fn();
-      const localDispatch = vi.fn();
+      const localDispatch = vi.fn().mockResolvedValue();
       const data = { id: 42, messages: [{ id: 100 }], dataFetched: true };
 
       await actions.setActiveChat(
@@ -1049,7 +1052,65 @@ describe('#addMentions', () => {
       expect(localCommit.mock.calls).toEqual([
         [types.SET_CURRENT_CHAT_WINDOW, data],
       ]);
-      expect(localDispatch).not.toHaveBeenCalled();
+      expect(localDispatch).toHaveBeenCalledWith('reloadConversationMessages', {
+        conversationId: 42,
+      });
+      expect(localDispatch).not.toHaveBeenCalledWith(
+        'fetchPreviousMessages',
+        expect.anything()
+      );
+    });
+
+    describe('#reloadConversationMessages', () => {
+      const reload = async (messages, seedMessages) => {
+        const chat = { id: 42, messages };
+        const localDispatch = vi.fn().mockResolvedValue();
+        await actions.reloadConversationMessages(
+          {
+            commit: vi.fn(),
+            dispatch: localDispatch,
+            state: { allConversations: [chat] },
+          },
+          { conversationId: 42, seedMessages }
+        );
+        return { chat, localDispatch };
+      };
+
+      it('keeps the agent reply that was sent before assignee.changed arrived', async () => {
+        const reply = { id: 105, message_type: 1, content: 'Hello' };
+        const { chat, localDispatch } = await reload(
+          [{ id: 100 }, reply],
+          [{ id: 100 }]
+        );
+
+        expect(chat.messages).toEqual([{ id: 100 }, reply]);
+        expect(localDispatch).toHaveBeenCalledWith('fetchPreviousMessages', {
+          conversationId: 42,
+          before: 100,
+        });
+      });
+
+      it('keeps a reply that is still pending', async () => {
+        const pending = { id: 'temp-1', message_type: 1, status: 'progress' };
+        const { chat } = await reload([{ id: 100 }, pending], [{ id: 100 }]);
+
+        expect(chat.messages).toEqual([{ id: 100 }, pending]);
+      });
+
+      it('drops older local messages, which are fetched again', async () => {
+        const { chat } = await reload([{ id: 90 }, { id: 100 }], [{ id: 100 }]);
+
+        expect(chat.messages).toEqual([{ id: 100 }]);
+      });
+
+      it('does not duplicate messages the seed already has', async () => {
+        const { chat } = await reload(
+          [{ id: 100 }, { id: 105 }],
+          [{ id: 100 }, { id: 105 }]
+        );
+
+        expect(chat.messages).toEqual([{ id: 100 }, { id: 105 }]);
+      });
     });
 
     it('should commit SET_CHAT_DATA_FETCHED by ID, not mutate the data object directly (race condition fix)', async () => {

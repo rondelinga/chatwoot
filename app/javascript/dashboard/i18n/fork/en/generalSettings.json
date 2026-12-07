@@ -1,6 +1,19 @@
 {
   "GENERAL_SETTINGS": {
     "FORM": {
+      "AUTO_RESOLVE": {
+        "SPLIT_REASONS": "Use different messages based on who is inactive",
+        "MESSAGE": {
+          "AGENT_LABEL": "If the agent is inactive",
+          "CLIENT_LABEL": "If the customer is inactive",
+          "AGENT": {
+            "PLACEHOLDER": "Message that will be sent when the conversation is auto-resolved"
+          },
+          "CLIENT": {
+            "PLACEHOLDER": "Message that will be sent when the conversation is auto-resolved"
+          }
+        }
+      },
       "QUEUE_MESSAGE": {
         "LABEL": "Custom queue message",
         "HELP": "Message sent to the customer if conversation is in queue",

@@ -89,6 +89,12 @@ en:
       headers:
         chat_created_at: Chat created date
   conversations:
+    closed_message: Conversation is resolved. Please start a new conversation.
+    messages:
+      deleted_audit_note:
+        header: "\U0001F512 [DELETED] Original message from %{agent_name}"
+        body_label: 'Message text:'
+        unknown_sender: operator
     activity:
       routing:
         team_assigned_with_type: Conversation assigned to team "%{team_name}" based on routing type "%{routing_type_name}"

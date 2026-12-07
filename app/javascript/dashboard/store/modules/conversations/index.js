@@ -1,7 +1,12 @@
 import types from '../../mutation-types';
 import getters, { getSelectedChatConversation } from './getters';
 import actions from './actions';
-import { findPendingMessageIndex } from './helpers';
+import {
+  findPendingMessageIndex,
+  isPendingMessage,
+  pushMessageInOrder,
+  sortMessagesInOrder,
+} from './helpers';
 import { MESSAGE_STATUS } from 'shared/constants/messages';
 import wootConstants from 'dashboard/constants/globals';
 import { BUS_EVENTS } from '../../../../shared/constants/busEvents';
@@ -273,12 +278,32 @@ export const mutations = {
     if (!chat) return;
 
     advanceLastMessageAt(chat, message.conversation?.last_message_at);
-    const pendingMessageIndex = findPendingMessageIndex(chat, message);
-    if (pendingMessageIndex !== -1) {
-      chat.messages[pendingMessageIndex] = message;
+    const { index, staleIndex } = findPendingMessageIndex(chat, message);
+    if (index !== -1) {
+      const replacesPending = isPendingMessage(chat.messages[index]);
+      chat.messages[index] = message;
+      if (staleIndex !== -1) {
+        chat.messages.splice(staleIndex, 1);
+      }
+      // Only the saved copy of a sent message moves: it now has the server time
+      if (replacesPending) sortMessagesInOrder(chat);
     } else {
-      chat.messages.push(message);
-      chat.timestamp = message.created_at;
+      pushMessageInOrder(chat, message);
+
+      const isAgentOrContact =
+        message.message_type === 0 ||
+        message.message_type === 1 ||
+        message.message_type === 'incoming' ||
+        message.message_type === 'outgoing';
+
+      if (!message.private) {
+        chat.timestamp = message.created_at;
+      }
+
+      if (isAgentOrContact && !message.private) {
+        chat.last_non_activity_message = message;
+      }
+
       const { conversation: { unread_count: unreadCount = 0 } = {} } = message;
       chat.unread_count = unreadCount;
       if (selectedChatId === conversationId) {
@@ -292,6 +317,19 @@ export const mutations = {
     messageIds.forEach(id => {
       _state.autoTranslating[locale][id] = translating;
     });
+  },
+
+  [types.DELETE_MESSAGE]({ allConversations }, { conversationId, id }) {
+    const [chat] = getSelectedChatConversation({
+      allConversations,
+      selectedChatId: conversationId,
+    });
+    if (!chat) return;
+
+    const index = chat.messages.findIndex(m => m.id === id);
+    if (index !== -1) {
+      chat.messages.splice(index, 1);
+    }
   },
 
   [types.ADD_CONVERSATION](_state, conversation) {
