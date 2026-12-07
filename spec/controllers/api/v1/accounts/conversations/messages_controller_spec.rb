@@ -462,16 +462,31 @@ RSpec.describe 'Conversation Messages API', type: :request do
         create(:inbox_member, inbox: conversation.inbox, user: agent)
       end
 
+      # rubocop:disable RSpec/MultipleExpectations -- single API action with message + audit activity side effects
       it 'deletes the message' do
+        original_content = message.content
+
         delete "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/messages/#{message.id}",
                headers: agent.create_new_auth_token,
                as: :json
 
         expect(response).to have_http_status(:success)
-        expect(message.reload.content).to eq 'This message was deleted'
-        expect(message.reload.deleted).to be true
-        expect(message.reload.content_attributes['bcc_emails']).to be_nil
+        expect(JSON.parse(response.body, symbolize_names: true)).to eq(
+          id: message.id, deleted: true, deleted_at: message.reload.deleted_at.as_json
+        )
+        expect(message.content).to be_nil
+        expect(message.deleted).to be true
+        expect(message.content_attributes['bcc_emails']).to be_nil
+        expect(message.deleted_at).to be_present
+        expect(message.deleted_by_id).to eq(agent.id)
+        expect(message.original_content).to eq(original_content)
+
+        audit_note = conversation.messages.find(message.audit_private_note_id)
+        expect(audit_note.message_type).to eq('activity')
+        expect(audit_note.private).to be true
+        expect(audit_note.content).to include(original_content)
       end
+      # rubocop:enable RSpec/MultipleExpectations
 
       it 'keeps the forward marker on a deleted forwarded email' do
         message.update!(content_attributes: { forwarded_message_id: 1, to_emails: ['vendor@example.com'] })
@@ -481,6 +496,46 @@ RSpec.describe 'Conversation Messages API', type: :request do
                as: :json
 
         expect(message.reload.content_attributes).to eq('forwarded_message_id' => 1, 'deleted' => true)
+      end
+
+      it 'removes the message from the Telegram chat before marking it deleted' do
+        channel = create(:channel_telegram, account: account)
+        telegram_conversation = create(:conversation, inbox: channel.inbox, account: account,
+                                                      additional_attributes: { 'chat_id' => '123' })
+        telegram_message = create(:message, message_type: :outgoing, content: 'hello', account: account,
+                                            conversation: telegram_conversation, source_id: '55')
+        create(:inbox_member, inbox: channel.inbox, user: agent)
+        stub_request(:post, "https://api.telegram.org/bot#{channel.bot_token}/deleteMessage")
+          .to_return(status: 200, body: { ok: true, result: true }.to_json, headers: { 'Content-Type' => 'application/json' })
+
+        delete "/api/v1/accounts/#{account.id}/conversations/#{telegram_conversation.display_id}/messages/#{telegram_message.id}",
+               headers: agent.create_new_auth_token,
+               as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(telegram_message.reload.deleted).to be true
+        expect(a_request(:post, "https://api.telegram.org/bot#{channel.bot_token}/deleteMessage")
+          .with(body: hash_including('chat_id' => '123', 'message_id' => '55'))).to have_been_made
+      end
+
+      it 'keeps the message when Telegram refuses to delete it' do
+        channel = create(:channel_telegram, account: account)
+        telegram_conversation = create(:conversation, inbox: channel.inbox, account: account,
+                                                      additional_attributes: { 'chat_id' => '123' })
+        telegram_message = create(:message, message_type: :outgoing, content: 'hello', account: account,
+                                            conversation: telegram_conversation, source_id: '55')
+        create(:inbox_member, inbox: channel.inbox, user: agent)
+        stub_request(:post, "https://api.telegram.org/bot#{channel.bot_token}/deleteMessage")
+          .to_return(status: 400, body: { ok: false, description: "Bad Request: message can't be deleted" }.to_json,
+                     headers: { 'Content-Type' => 'application/json' })
+
+        delete "/api/v1/accounts/#{account.id}/conversations/#{telegram_conversation.display_id}/messages/#{telegram_message.id}",
+               headers: agent.create_new_auth_token,
+               as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(telegram_message.reload.content).to eq('hello')
+        expect(telegram_message.deleted_at).to be_nil
       end
 
       it 'deletes interactive messages' do

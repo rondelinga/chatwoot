@@ -86,6 +86,7 @@ ru:
       headers:
         chat_created_at: Дата создания чата
   conversations:
+    closed_message: Диалог завершён. Для нового обращения начните новый чат.
     activity:
       routing:
         team_assigned_with_type: Диалог назначен команде «%{team_name}» по типу маршрутизации «%{routing_type_name}»

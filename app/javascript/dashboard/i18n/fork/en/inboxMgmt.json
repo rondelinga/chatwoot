@@ -57,6 +57,12 @@
         "DEFAULT_TEAM_REQUIRED": "Default team is required"
       }
     },
+    "SETTINGS_POPUP": {
+      "QUEUE_NOTIFICATION": "Send queue notification email",
+      "QUEUE_NOTIFICATION_SUB_TEXT": "Notify the contact by email when their conversation is added to the queue.",
+      "RESOLUTION_NOTIFICATION": "Send conversation resolved notification email",
+      "RESOLUTION_NOTIFICATION_SUB_TEXT": "Notify the contact by email when their conversation is automatically resolved."
+    },
     "ASSIGNMENT": {
       "METHOD": {
         "LEAST_BUSY": "Least busy"
