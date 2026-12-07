@@ -1,7 +1,12 @@
 import types from '../../mutation-types';
 import getters, { getSelectedChatConversation } from './getters';
 import actions from './actions';
-import { findPendingMessageIndex, pushMessageInOrder } from './helpers';
+import {
+  findPendingMessageIndex,
+  isPendingMessage,
+  pushMessageInOrder,
+  sortMessagesInOrder,
+} from './helpers';
 import { MESSAGE_STATUS } from 'shared/constants/messages';
 import wootConstants from 'dashboard/constants/globals';
 import { BUS_EVENTS } from '../../../../shared/constants/busEvents';
@@ -275,10 +280,13 @@ export const mutations = {
     advanceLastMessageAt(chat, message.conversation?.last_message_at);
     const { index, staleIndex } = findPendingMessageIndex(chat, message);
     if (index !== -1) {
+      const replacesPending = isPendingMessage(chat.messages[index]);
       chat.messages[index] = message;
       if (staleIndex !== -1) {
         chat.messages.splice(staleIndex, 1);
       }
+      // Only the saved copy of a sent message moves: it now has the server time
+      if (replacesPending) sortMessagesInOrder(chat);
     } else {
       pushMessageInOrder(chat, message);
 

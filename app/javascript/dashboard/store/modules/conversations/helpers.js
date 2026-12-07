@@ -39,9 +39,25 @@ export const isForeign = (message, locale) => {
  * optimistically-added message). Sorting on insert avoids showing messages
  * out of chronological order until the page is reloaded.
  */
+// A message being sent keeps its temp id in echo_id until the server saves it. Its created_at
+// comes from the agent's clock, which can be behind the server, so it stays last until then.
+export const isPendingMessage = message =>
+  message.echo_id != null && message.id === message.echo_id;
+
+const compareMessages = (a, b) => {
+  if (isPendingMessage(a) !== isPendingMessage(b)) {
+    return isPendingMessage(a) ? 1 : -1;
+  }
+  return a.created_at - b.created_at;
+};
+
+export const sortMessagesInOrder = chat => {
+  chat.messages.sort(compareMessages);
+};
+
 export const pushMessageInOrder = (chat, message) => {
   chat.messages.push(message);
-  chat.messages.sort((a, b) => a.created_at - b.created_at);
+  sortMessagesInOrder(chat);
 };
 
 /**
