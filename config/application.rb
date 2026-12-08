@@ -71,6 +71,9 @@ module Chatwoot
 
     # Disable PDF/video preview generation as we don't use them
     config.active_storage.previewers = []
+    # Rails blob redirect URLs do not expire. S3/SigV4 presigned URLs after the
+    # redirect cannot exceed 7 days, which is the longest AWS allows.
+    config.active_storage.service_urls_expire_in = 7.days
 
     # Compress JSON responses. Sits outside Rack::ETag so ETags and 304s are computed on the uncompressed body.
     config.middleware.insert_before Rack::ETag, Rack::Deflater,

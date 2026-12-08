@@ -1,0 +1,35 @@
+{
+  "CANNED_MGMT": {
+    "LIST": {
+      "TABLE_HEADER": {
+        "VISIBILITY": "Видимость"
+      }
+    },
+    "ADD": {
+      "FORM": {
+        "VISIBILITY": {
+          "LABEL": "Видимость",
+          "PUBLIC": {
+            "LABEL": "Публичный",
+            "DESCRIPTION": "Доступен всем операторам аккаунта"
+          },
+          "PRIVATE": {
+            "LABEL": "Индивидуальный",
+            "DESCRIPTION": "Доступен только выбранному оператору, команде или инбоксу"
+          }
+        },
+        "SCOPE": {
+          "LABEL": "Назначить для",
+          "USER": "Оператор",
+          "TEAM": "Команда",
+          "INBOX": "Инбокс",
+          "PLACEHOLDER": "Выберите..."
+        }
+      }
+    },
+    "VISIBILITY": {
+      "PUBLIC": "Публичный",
+      "PRIVATE": "Индивидуальный"
+    }
+  }
+}

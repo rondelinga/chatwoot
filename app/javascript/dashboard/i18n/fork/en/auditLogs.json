@@ -1,0 +1,7 @@
+{
+  "AUDIT_LOGS": {
+    "USER_ACTION": {
+      "FORCE_LOGOUT": "{agentName} was logged out by a super admin"
+    }
+  }
+}

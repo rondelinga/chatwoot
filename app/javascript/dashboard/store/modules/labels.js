@@ -21,17 +21,33 @@ export const getters = {
   getUIFlags(_state) {
     return _state.uiFlags;
   },
+  // Pinned labels come first, each group sorted by title
   getLabelsOnSidebar(_state) {
-    return _state.records
+    const labels = _state.records
       .filter(record => record.show_on_sidebar)
       .sort((a, b) => a.title.localeCompare(b.title));
+    return [
+      ...labels.filter(label => label.pinned_by_current_user),
+      ...labels.filter(label => !label.pinned_by_current_user),
+    ];
   },
+  isPinned: _state => labelId =>
+    !!_state.records.find(record => record.id === labelId)
+      ?.pinned_by_current_user,
   getLabelById: _state => id => {
     return _state.records.find(record => record.id === Number(id)) || {};
   },
 };
 
 export const actions = {
+  // Pinning is a per-user flag on the label itself, so only that flag is flipped after the request
+  togglePin: async function togglePin({ commit, state: _state }, labelId) {
+    const label = _state.records.find(record => record.id === labelId);
+    const pinned = !label.pinned_by_current_user;
+    await (pinned ? LabelsAPI.pin(labelId) : LabelsAPI.unpin(labelId));
+    commit(types.EDIT_LABEL, { ...label, pinned_by_current_user: pinned });
+  },
+
   revalidate: async function revalidate({ commit }, { newKey }) {
     try {
       const isExistingKeyValid = await LabelsAPI.validateCacheKey(newKey);

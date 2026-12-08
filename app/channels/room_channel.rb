@@ -28,7 +28,10 @@ class RoomChannel < ApplicationCable::Channel
       data[:contacts] = ::OnlineStatusTracker.get_available_contacts(@current_account.id)
       data[:work_preferences] = work_preferences
     end
-    ActionCable.server.broadcast(pubsub_token, { event: 'presence.update', data: data })
+    payload = { event: 'presence.update', data: data }
+    ActionCable.server.broadcast(pubsub_token, payload)
+    # Other dashboards, including Supervision, are on the account stream.
+    ActionCable.server.broadcast("account_#{@current_account.id}", payload)
   end
 
   def work_preferences
@@ -39,8 +42,17 @@ class RoomChannel < ApplicationCable::Channel
     stream_from pubsub_token
     return unless @current_account.present? && @current_user.is_a?(User)
 
-    stream_from "account_#{@current_account.id}"
     stream_from(self.class.account_user_stream(@current_account.id, @current_user.id)) { connection.close(reason: 'unauthorized') }
+    return if restricted_agent?
+
+    stream_from "account_#{@current_account.id}"
+  end
+
+  def restricted_agent?
+    return false if @current_account.blank? || !@current_user.is_a?(User)
+
+    account_user = AccountUser.find_by(account_id: @current_account.id, user_id: @current_user.id)
+    Conversations::AgentAccessService.restricted_agent?(account_user)
   end
 
   def update_subscription

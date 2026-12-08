@@ -15,6 +15,7 @@ import {
 } from './helpers/actionHelpers';
 import messageReadActions from './actions/messageReadActions';
 import messageTranslateActions from './actions/messageTranslateActions';
+import messageEditActions from './actions/messageEditActions';
 import * as Sentry from '@sentry/vue';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import {
@@ -237,13 +238,14 @@ const actions = {
     { conversationId }
   ) => {
     const { allConversations, syncConversationsMessages } = state;
-    const lastMessageId = syncConversationsMessages[conversationId];
     const selectedChat = allConversations.find(
       conversation => conversation.id === conversationId
     );
     if (!selectedChat) return;
     try {
       const { messages } = selectedChat;
+      const lastMessageId =
+        syncConversationsMessages[conversationId] ?? messages.last()?.id;
       // Fetch all the messages after the last message id
       const {
         data: { meta, payload },
@@ -297,6 +299,42 @@ const actions = {
     });
   },
 
+  reloadConversationMessages: async (
+    { commit, dispatch, state },
+    { conversationId, seedMessages }
+  ) => {
+    const chat = state.allConversations.find(c => c.id === conversationId);
+    if (!chat) return;
+
+    let seed = [];
+    if (seedMessages?.length > 0) {
+      seed = seedMessages;
+    } else if (chat.messages?.length) {
+      seed = [chat.messages[chat.messages.length - 1]];
+    }
+    if (!seed[0]?.id) return;
+
+    const seedIds = new Set(seed.map(message => message.id));
+    const newerMessages = (chat.messages || []).filter(
+      message =>
+        !seedIds.has(message.id) &&
+        (typeof message.id !== 'number' || message.id > seed[0].id)
+    );
+    chat.messages = [...seed, ...newerMessages];
+    delete chat.dataFetched;
+    chat.allMessagesLoaded = false;
+
+    try {
+      await dispatch('fetchPreviousMessages', {
+        conversationId,
+        before: seed[0].id,
+      });
+      commit(types.SET_CHAT_DATA_FETCHED, conversationId);
+    } catch (error) {
+      // Ignore error
+    }
+  },
+
   async setActiveChat({ commit, dispatch }, { data, after }) {
     commit(types.SET_CURRENT_CHAT_WINDOW, data);
     if (data.dataFetched === undefined) {
@@ -313,6 +351,8 @@ const actions = {
       } catch (error) {
         // Ignore error
       }
+    } else {
+      await dispatch('reloadConversationMessages', { conversationId: data.id });
     }
   },
 
@@ -470,6 +510,14 @@ const actions = {
   },
 
   updateMessage({ commit, dispatch, rootGetters, state }, message) {
+    if (message.content_attributes?.deleted) {
+      commit(types.DELETE_MESSAGE, {
+        conversationId: message.conversation_id,
+        id: message.id,
+      });
+      return;
+    }
+
     commit(types.ADD_MESSAGE, message);
 
     const contactInfoRequest =
@@ -501,9 +549,13 @@ const actions = {
     { conversationId, messageId }
   ) {
     try {
-      const { data } = await MessageApi.delete(conversationId, messageId);
-      commit(types.ADD_MESSAGE, data);
-      commit(types.DELETE_CONVERSATION_ATTACHMENTS, data);
+      await MessageApi.delete(conversationId, messageId);
+      commit(types.DELETE_MESSAGE, { conversationId, id: messageId });
+      commit(types.DELETE_CONVERSATION_ATTACHMENTS, {
+        id: messageId,
+        conversation_id: conversationId,
+        status: MESSAGE_STATUS.SENT,
+      });
     } catch (error) {
       throw new Error(error);
     }
@@ -621,9 +673,12 @@ const actions = {
     commit(types.SET_ACTIVE_INBOX, inboxId);
   },
 
-  muteConversation: async ({ commit }, conversationId) => {
+  muteConversation: async (
+    { commit },
+    { conversationId, bannedUntil = null }
+  ) => {
     try {
-      await ConversationApi.mute(conversationId);
+      await ConversationApi.mute(conversationId, bannedUntil);
       commit(types.MUTE_CONVERSATION);
     } catch (error) {
       //
@@ -735,6 +790,7 @@ const actions = {
 
   ...messageReadActions,
   ...messageTranslateActions,
+  ...messageEditActions,
 };
 
 export default actions;

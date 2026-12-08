@@ -1,4 +1,8 @@
 import AuthAPI from '../api/auth';
+import {
+  clearCookiesOnLogout,
+  deleteIndexedDBOnLogout,
+} from '../store/utils/api';
 import BaseActionCableConnector from '../../shared/helpers/BaseActionCableConnector';
 import DashboardAudioNotificationHelper from './AudioAlerts/DashboardAudioNotificationHelper';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
@@ -50,6 +54,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'assignee.changed': this.onAssigneeChanged,
       'conversation.typing_on': this.onTypingOn,
       'conversation.typing_off': this.onTypingOff,
+      'conversation.supervisor_typing': this.onSupervisorTyping,
       'conversation.contact_changed': this.onConversationContactChange,
       'presence.update': this.onPresenceUpdate,
       'contact.deleted': this.onContactDelete,
@@ -96,8 +101,31 @@ class ActionCableConnector extends BaseActionCableConnector {
     return this.app.$store.getters.getCurrentAccountId === data.account_id;
   };
 
+  isRestrictedAgent = () => {
+    const user = this.app.$store.getters.getCurrentUser;
+    const accountId = this.app.$store.getters.getCurrentAccountId;
+    const account = user?.accounts?.find(
+      item => Number(item.id) === Number(accountId)
+    );
+
+    return account?.role === 'agent' && !account?.custom_role_id;
+  };
+
+  canAccessConversation = data => {
+    if (!this.isRestrictedAgent()) return true;
+
+    const assigneeId = data.meta?.assignee?.id;
+    if (!assigneeId) return true;
+
+    return assigneeId === this.app.$store.getters.getCurrentUser?.id;
+  };
+
   onMessageUpdated = data => {
+    if (data.conversation && !this.canAccessConversation(data.conversation))
+      return;
+
     this.app.$store.dispatch('updateMessage', data);
+    this.emitSupervision('message.updated', data);
   };
 
   onPresenceUpdate = data => {
@@ -112,6 +140,8 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   onConversationContactChange = payload => {
+    if (!this.canAccessConversation(payload)) return;
+
     const { meta = {}, id: conversationId } = payload;
     const { sender } = meta || {};
     if (conversationId) {
@@ -123,16 +153,30 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   onAssigneeChanged = payload => {
-    const { id } = payload;
+    const { id, meta, messages: seedMessages } = payload;
     if (id) {
       this.app.$store.dispatch('updateConversation', payload);
+
+      const currentUserId = this.app.$store.getters.getCurrentUser?.id;
+      if (meta?.assignee?.id && meta.assignee.id === currentUserId) {
+        this.app.$store.dispatch('reloadConversationMessages', {
+          conversationId: id,
+          seedMessages,
+        });
+      }
+      DashboardAudioNotificationHelper.onAssigneeChanged(payload);
     }
     this.fetchConversationStats();
+    this.emitSupervision('assignee.changed', payload);
   };
 
   onConversationCreated = data => {
+    if (!this.canAccessConversation(data)) return;
+
     this.app.$store.dispatch('addConversation', data);
+    DashboardAudioNotificationHelper.onConversationCreated(data);
     this.fetchConversationStats();
+    this.emitSupervision('conversation.created', data);
   };
 
   onConversationBotHandoff = data => {
@@ -190,36 +234,55 @@ class ActionCableConnector extends BaseActionCableConnector {
   }
 
   onConversationRead = data => {
+    if (!this.canAccessConversation(data)) return;
+
     this.app.$store.dispatch('updateConversation', data);
   };
 
+  // A forced logout has already revoked the token, so the sign out request fails; leave anyway
   // eslint-disable-next-line class-methods-use-this
-  onLogout = () => AuthAPI.logout();
+  onLogout = () =>
+    AuthAPI.logout().catch(() => {
+      deleteIndexedDBOnLogout();
+      clearCookiesOnLogout();
+    });
 
   onMessageCreated = data => {
+    if (!this.canAccessConversation(data.conversation)) return;
+
     const {
       conversation: { last_activity_at: lastActivityAt },
       conversation_id: conversationId,
+      private: isPrivate,
     } = data;
     DashboardAudioNotificationHelper.onNewMessage(data);
     this.app.$store.dispatch('addMessage', data);
-    this.app.$store.dispatch('updateConversationLastActivity', {
-      lastActivityAt,
-      conversationId,
-    });
+    this.emitSupervision('message.created', data);
+    if (!isPrivate) {
+      this.app.$store.dispatch('updateConversationLastActivity', {
+        lastActivityAt,
+        conversationId,
+      });
+    }
   };
 
   // eslint-disable-next-line class-methods-use-this
   onReload = () => window.location.reload();
 
   onStatusChange = data => {
+    if (!this.canAccessConversation(data)) return;
+
     this.app.$store.dispatch('updateConversation', data);
     this.fetchConversationStats();
+    this.emitSupervision('conversation.status_changed', data);
   };
 
   onConversationUpdated = data => {
+    if (!this.canAccessConversation(data)) return;
+
     this.app.$store.dispatch('updateConversation', data);
     this.fetchConversationStats();
+    this.emitSupervision('conversation.updated', data);
   };
 
   onConversationUnreadCountChanged = () => {
@@ -334,6 +397,8 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   onTypingOn = ({ conversation, user }) => {
+    if (!this.canAccessConversation(conversation)) return;
+
     const conversationId = conversation.id;
 
     this.clearTimer(conversationId);
@@ -342,9 +407,12 @@ class ActionCableConnector extends BaseActionCableConnector {
       user,
     });
     this.initTimer({ conversation, user });
+    this.emitSupervision('conversation.typing_on', { conversation, user });
   };
 
   onTypingOff = ({ conversation, user }) => {
+    if (!this.canAccessConversation(conversation)) return;
+
     const conversationId = conversation.id;
 
     this.clearTimer(conversationId);
@@ -352,6 +420,16 @@ class ActionCableConnector extends BaseActionCableConnector {
       conversationId,
       user,
     });
+    this.emitSupervision('conversation.typing_off', { conversation, user });
+  };
+
+  onSupervisorTyping = data => {
+    this.emitSupervision('conversation.supervisor_typing', data);
+  };
+
+  emitSupervision = (event, data) => {
+    if (!this.app) return;
+    emitter.emit(BUS_EVENTS.SUPERVISION_EVENT, { event, data });
   };
 
   onConversationMentioned = data => {
@@ -382,6 +460,8 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   onContactDelete = data => {
+    if (this.isRestrictedAgent()) return;
+
     this.app.$store.dispatch(
       'contacts/deleteContactThroughConversations',
       data.id
@@ -390,11 +470,14 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   onContactUpdate = data => {
+    if (this.isRestrictedAgent()) return;
+
     this.app.$store.dispatch('contacts/updateContact', data);
   };
 
   onNotificationCreated = data => {
     this.app.$store.dispatch('notifications/addNotification', data);
+    emitter.emit(BUS_EVENTS.NEW_NOTIFICATION, data);
   };
 
   onNotificationDeleted = data => {
