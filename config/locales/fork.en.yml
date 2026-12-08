@@ -117,3 +117,23 @@ en:
       muted: "%{user_name} has muted the conversation for %{blocked_until}"
     templates:
       csat_like_dislike_hint: You can rate this chat at any time. Click the "Rate chat" button near the attachment icon.
+  super_admin:
+    force_logout:
+      cancel: Cancel
+      other_accounts_warning: Sign-in is shared across accounts, so users are also signed out of every other account they belong to.
+      user:
+        menu: Force logout
+        dialog_title: Log %{name} out everywhere?
+        dialog_body: Ends every browser and mobile app session of this user, closes open tabs and stops push notifications. API access tokens keep working.
+        confirm: Log out
+        done: "%{email} was logged out of all sessions"
+      account:
+        title: Force logout all users
+        description: Ends every browser and mobile app session of the users in this account and stops their push notifications. API access tokens and bots are not affected.
+        button: Log out all users
+        dialog_title:
+          one: Log out %{count} user?
+          other: Log out %{count} users?
+        dialog_body: Open tabs close right away. Your own super admin session stays.
+        confirm: Log out all users
+        started: Logging out the users of this account
