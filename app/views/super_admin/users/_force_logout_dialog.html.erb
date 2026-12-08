@@ -1,0 +1,15 @@
+<%# locals: (user:) -%>
+<dialog id="force-logout-dialog" aria-labelledby="force-logout-dialog-title" data-backdrop-close class="rounded-xl border border-n-weak bg-n-solid-1 w-[calc(100%-2rem)] max-w-md p-5 text-n-slate-12 shadow-xl backdrop:bg-modal-backdrop-light dark:backdrop:bg-modal-backdrop-dark">
+  <h2 class="text-heading-2" id="force-logout-dialog-title"><%= t("super_admin.force_logout.user.dialog_title", name: user.name) %></h2>
+  <p class="mt-2 text-body-main text-n-slate-11"><%= t("super_admin.force_logout.user.dialog_body") %></p>
+  <%= render "alert", extra: "mt-3 flex items-start gap-2" do %>
+    <span class="i-lucide-triangle-alert mt-0.5 size-4 shrink-0"></span>
+    <%= t("super_admin.force_logout.other_accounts_warning") %>
+  <% end %>
+  <div class="mt-6 flex justify-end gap-2">
+    <form method="dialog">
+      <%= render "button", label: t("super_admin.force_logout.cancel"), variant: :secondary, type: "submit" %>
+    </form>
+    <%= render "button", label: t("super_admin.force_logout.user.confirm"), variant: :danger, post_to: super_admin_user_force_logout_path(user) %>
+  </div>
+</dialog>

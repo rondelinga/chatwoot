@@ -79,7 +79,8 @@
     },
     "USER_ACTION": {
       "SIGN_IN": "{agentName} signed in",
-      "SIGN_OUT": "{agentName} signed out"
+      "SIGN_OUT": "{agentName} signed out",
+      "FORCE_LOGOUT": "{agentName} was logged out by a super admin"
     },
     "TEAM": {
       "ADD": "{agentName} created a new team (#{id})",

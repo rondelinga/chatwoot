@@ -1,4 +1,8 @@
 import AuthAPI from '../api/auth';
+import {
+  clearCookiesOnLogout,
+  deleteIndexedDBOnLogout,
+} from '../store/utils/api';
 import BaseActionCableConnector from '../../shared/helpers/BaseActionCableConnector';
 import DashboardAudioNotificationHelper from './AudioAlerts/DashboardAudioNotificationHelper';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
@@ -235,8 +239,13 @@ class ActionCableConnector extends BaseActionCableConnector {
     this.app.$store.dispatch('updateConversation', data);
   };
 
+  // A forced logout has already revoked the token, so the sign out request fails; leave anyway
   // eslint-disable-next-line class-methods-use-this
-  onLogout = () => AuthAPI.logout();
+  onLogout = () =>
+    AuthAPI.logout().catch(() => {
+      deleteIndexedDBOnLogout();
+      clearCookiesOnLogout();
+    });
 
   onMessageCreated = data => {
     if (!this.canAccessConversation(data.conversation)) return;
