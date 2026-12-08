@@ -112,28 +112,6 @@
         "TITLE": "Audio Alerts",
         "NOTE": "Enable audio alerts in dashboard for new messages and conversations.",
         "PLAY": "Play sound",
-        "SOUND_LABEL": "Sound",
-        "NEW_CONVERSATION": {
-          "TITLE": "New conversation"
-        },
-        "NEW_MESSAGE": {
-          "TITLE": "New message"
-        },
-        "SOUNDS": {
-          "UPLOAD_TITLE": "Custom notification sounds",
-          "UPLOAD_HINT": "Formats: MP3, WAV, OGG. Maximum size: 2 MB. Maximum duration: 5 seconds.",
-          "CHOOSE_FILE": "Choose file",
-          "UPLOADING": "Uploading...",
-          "UPLOADED": "Uploaded ({size})",
-          "DELETE": "Delete sound",
-          "UPLOAD_SUCCESS": "Custom sound uploaded successfully",
-          "UPLOAD_ERROR": "Unable to upload the sound. Please try again.",
-          "DELETE_SUCCESS": "Custom sound deleted",
-          "DELETE_ERROR": "Unable to delete the sound. Please try again.",
-          "INVALID_TYPE": "File type is not supported. Use MP3, WAV, or OGG.",
-          "TOO_LARGE": "File exceeds the maximum allowed size of 2 MB.",
-          "TOO_LONG": "Audio must be 5 seconds or shorter."
-        },
         "ALERT_TYPES": {
           "NONE": "None",
           "MINE": "Assigned",
@@ -187,11 +165,6 @@
         "TYPE_TITLE": "Notification type",
         "EMAIL": "Email",
         "PUSH": "Push notification",
-        "DISPLAY_DURATION": "Notification display duration",
-        "DISPLAY_DURATION_NOTE": "Time in seconds that the notification will be displayed in the dashboard",
-        "DISPLAY_DURATION_UNIT": "s",
-        "DEFAULT_TITLE": "New notification",
-        "DEFAULT_SENDER": "Contact",
         "TYPES": {
           "CONVERSATION_CREATED": "A new conversation is created",
           "CONVERSATION_ASSIGNED": "A conversation is assigned to you",
@@ -247,14 +220,6 @@
         "SET_AVAILABILITY_SUCCESS": "Availability has been set successfully",
         "SET_AVAILABILITY_ERROR": "Couldn't set availability, please try again",
         "IMPERSONATING_ERROR": "Cannot change availability while impersonating a user"
-      },
-      "INBOX":{
-        "LABEL": "Inboxes",
-        "PLACEHOLDER": "Choose inboxes"
-      },
-      "TEAM":{
-        "LABEL": "Teams",
-        "PLACEHOLDER": "Choose teams"
       },
       "EMAIL": {
         "LABEL": "Your email address",
@@ -358,9 +323,6 @@
     "INBOX_VIEW": "Inbox View",
     "CONVERSATIONS": "Conversations",
     "INBOX": "My Inbox",
-    "SUPERVISION": "Supervision",
-    "SUPERVISION_SUPERVISE": "Supervise",
-    "SUPERVISION_INBOX": "Inbox",
     "ALL_CONVERSATIONS": "All Conversations",
     "MENTIONED_CONVERSATIONS": "Mentions",
     "PARTICIPATING_CONVERSATIONS": "Participating",
@@ -385,7 +347,6 @@
     "CAPTAIN_SETTINGS": "Settings",
     "HOME": "Home",
     "AGENTS": "Agents",
-    "AGENT_ACTIVITY": "Agent Activity",
     "AGENT_BOTS": "Bots",
     "AUDIT_LOGS": "Audit Logs",
     "INBOXES": "Inboxes",
@@ -411,7 +372,6 @@
     "NEW_TEAM": "New team",
     "NEW_INBOX": "New inbox",
     "REPORTS_CONVERSATION": "Conversations",
-    "ROUTING_TYPES": "Routing Types",
     "CSAT": "CSAT",
     "LIVE_CHAT": "Live Chat",
     "SMS": "SMS",
@@ -425,7 +385,6 @@
     "REPORTS_LABEL": "Labels",
     "REPORTS_INBOX": "Inbox",
     "REPORTS_TEAM": "Team",
-    "REPORTS_AGENT_OVERVIEW": "Agents Overview",
     "AGENT_ASSIGNMENT": "Agent Assignment",
     "SET_AVAILABILITY_TITLE": "Set yourself as",
     "SET_YOUR_AVAILABILITY": "Set your availability",
@@ -433,8 +392,6 @@
     "CUSTOM_ROLES": "Custom Roles",
     "BETA": "Beta",
     "REPORTS_OVERVIEW": "Overview",
-    "REPORTS_QUEUED_CUSTOMERS": "Queued customers",
-    "REPORTS_ALL_METRICS": "All metrics",
     "REAUTHORIZE": "Your inbox connection has expired, please reconnect\n to continue receiving and sending messages",
     "HELP_CENTER": {
       "TITLE": "Help Center",
@@ -913,17 +870,6 @@
     "LINK_TEXT": "Learn more about SAML SSO",
     "SAML_DISABLED_MESSAGE": "SAML SSO is currently disabled. Please contact your administrator to enable this feature.",
     "NO_SETTINGS_AVAILABLE": "No security settings are available for this installation. Configure MFA encryption keys to enable two-factor enforcement.",
-    "AGENT_HISTORY": {
-      "TITLE": "Agent conversation history limit",
-      "DESCRIPTION": "Restrict operators to their assigned conversations and limit how far back they can view resolved conversations.",
-      "LABEL": "History limit for operators (days)",
-      "HELP": "Operators can always see open conversations assigned to them and unassigned queue items. Set to 0 to disable the history limit. Default is 30 days.",
-      "PLACEHOLDER": "30",
-      "UPDATE_BUTTON": "Update history limit",
-      "SUCCESS": "Agent history limit updated successfully",
-      "ERROR": "Failed to update agent history limit",
-      "VALIDATION_ERROR": "Enter a number between 0 and 365"
-    },
     "SAML": {
       "TITLE": "SAML SSO",
       "NOTE": "Configure SAML single sign-on for your account. Users will authenticate through your identity provider instead of using email/password.",
@@ -1203,10 +1149,6 @@
             "DESCRIPTION": "Assign conversations based on available capacity.",
             "PREMIUM_MESSAGE": "Upgrade to access balanced assignment and agent capacity management.",
             "PREMIUM_BADGE": "Premium"
-          },
-          "LEAST_BUSY": {
-            "LABEL": "Least busy",
-            "DESCRIPTION": "Assign to the agent with the fewest open conversations. If several match, pick the one who closed a chat least recently."
           }
         },
         "ASSIGNMENT_PRIORITY": {

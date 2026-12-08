@@ -1,0 +1,139 @@
+# Fork translations kept apart from config/locales/en.yml, so a rebase on upstream does not
+# conflict on them. Loaded after en.yml: keys here add to or override the upstream ones.
+en:
+  queue:
+    notifications:
+      queue_message: All agents are currently busy. We will connect you to a free agent as soon as one is available.
+      assigned_message: An agent has joined the conversation.
+      agent_went_offline: The conversation was unassigned from %{agent_name} because they went offline
+  errors:
+    notification_sounds:
+      missing: Please choose an audio file
+      invalid_type: File type is not supported. Use MP3, WAV, or OGG
+      too_large: File exceeds the maximum allowed size of 2 MB
+      too_long: Audio must be 5 seconds or shorter
+    contacts:
+      outbound_message:
+        blank: Message cannot be empty
+        inbox_not_supported: Selected inbox does not support outbound messages
+        no_session: Contact has no previous session for this inbox
+      email:
+        already_exists_in_inbox: Contact with this email already exists in this inbox
+  reports:
+    agent_activity_csv:
+      agent_name: Agent name
+      email: Email
+      total_active_hours: Total active hours
+      online_hours: Online hours
+      busy_hours: Busy hours
+      offline_hours: Offline hours
+      current_status: Current status
+    conversation_details_csv:
+      conversation_id: conversation ID
+      created_at: Start date
+      inbox_name: Inbox
+      team_name: Team
+      contact_email: Contact email
+      agent_nick: Operator name %{index}
+      duration: Duration
+      chat_resolution: Chat Resolution
+      first_response_time: First Response Time
+      avg_response_time: AVG Response Time
+      csat_score: Conv Score (CSAT)
+      csat_feedback: Feedback
+      queue_entered_at: Queue entered at
+      queue_accepted_at: Queue accepted at
+      queue_left_at: Queue left at
+      queue_exit_reason: Queue exit reason
+      label: Category %{index}
+      contact_name: Contact name
+      chat_custom: 'Chat custom: %{attr}'
+      contact_custom: 'Contact custom: %{attr}'
+      contact_additional: 'Contact additional: %{attr}'
+      agent_chat_duration: Agent chat duration
+      agent_chat_duration_individual: Agent chat duration %{index}
+    agent_csv:
+      agent_chat_duration: Avg chat duration
+      csat_score: CSAT Score
+    bot_csv:
+      bot_name: Bot
+      conversations_count: Conversation Count
+      avg_first_response_time: Avg first response time
+      avg_reply_time: Avg reply time
+      avg_resolution_time: Avg resolution time
+    inbox_csv:
+      avg_customer_waiting_time: Avg customer waiting time
+      resolution_count: Resolution Count
+      csat_score: CSAT Score
+    label_csv:
+      csat_score: CSAT Score
+    overview:
+      open_conversations: Open conversations
+      agent_status: Agent Status
+      resolutions: Resolutions
+      by_agents: Conversations by agents
+      by_teams: Conversations by teams
+    overview_csv:
+      period: Report Period
+      open: Open
+      unattended: Unnatended
+      unassigned: Unassigned
+      pending: Pending
+      resolved: Resolved
+      status: Status
+      count: Count
+      data: Data
+      no_data: No Data
+      hour: Hour
+      agent: Agent
+      team: Team
+      resolutions_count: Resolution Count
+      avg_resolution_time: AVG Resolution Time Count
+    metrics:
+      resolutions_count: Resolution Count
+      avg_resolution_time: AVG Resolution Time Count
+    team_csv:
+      csat_score: CSAT Score
+    csat:
+      headers:
+        chat_created_at: Chat created date
+  conversations:
+    closed_message: Conversation is resolved. Please start a new conversation.
+    messages:
+      deleted_audit_note:
+        header: "\U0001F512 [DELETED] Original message from %{agent_name}"
+        body_label: 'Message text:'
+        unknown_sender: operator
+    activity:
+      routing:
+        team_assigned_with_type: Conversation assigned to team "%{team_name}" based on routing type "%{routing_type_name}"
+        team_assigned_default: Conversation assigned to team "%{team_name}" (default routing)
+        bot_assigned_with_type: Bot "%{bot_name}" assigned based on routing type "%{routing_type_name}"
+        bot_assigned_default: Bot "%{bot_name}" assigned (default routing)
+      status:
+        queued: Conversation was marked as queued
+      csat:
+        rated: Chat rated %{rating}
+      muted: "%{user_name} has muted the conversation for %{blocked_until}"
+    templates:
+      csat_like_dislike_hint: You can rate this chat at any time. Click the "Rate chat" button near the attachment icon.
+  super_admin:
+    force_logout:
+      cancel: Cancel
+      other_accounts_warning: Sign-in is shared across accounts, so users are also signed out of every other account they belong to.
+      user:
+        menu: Force logout
+        dialog_title: Log %{name} out everywhere?
+        dialog_body: Ends every browser and mobile app session of this user, closes open tabs and stops push notifications. API access tokens keep working.
+        confirm: Log out
+        done: "%{email} was logged out of all sessions"
+      account:
+        title: Force logout all users
+        description: Ends every browser and mobile app session of the users in this account and stops their push notifications. API access tokens and bots are not affected.
+        button: Log out all users
+        dialog_title:
+          one: Log out %{count} user?
+          other: Log out %{count} users?
+        dialog_body: Open tabs close right away. Your own super admin session stays.
+        confirm: Log out all users
+        started: Logging out the users of this account

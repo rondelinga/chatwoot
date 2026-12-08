@@ -8,3 +8,18 @@ resources :agents, only: [] do
     get :teams
   end
 end
+
+resources :report_filter_presets, only: [:index, :create, :update, :destroy]
+resources :routing_types, only: [:index, :create, :update, :destroy]
+resource :inbox_priority_members, only: [:update]
+
+resources :inbox_teams, only: [:show], param: :inbox_id do
+  collection do
+    patch :update
+  end
+end
+resource :inbox_teams, only: [:show, :update]
+
+resources :labels, only: [] do
+  resource :pin, only: [:create, :destroy], controller: 'pinned_labels'
+end

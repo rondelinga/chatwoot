@@ -108,11 +108,6 @@ en:
     sessions:
       cannot_revoke_current: You cannot revoke the current session.
 
-  queue:
-    notifications:
-      queue_message: 'All agents are currently busy. We will connect you to a free agent as soon as one is available.'
-      assigned_message: 'An agent has joined the conversation.'
-      agent_went_offline: 'The conversation was unassigned from %{agent_name} because they went offline'
   errors:
     installation_config:
       invalid_dpa_signing_url: 'DPA Signing URL must be an HTTPS link to %{host}.'
@@ -167,11 +162,6 @@ en:
     attachments:
       invalid: Invalid attachment
       too_many: 'cannot be more than %{limit}'
-    notification_sounds:
-      missing: Please choose an audio file
-      invalid_type: File type is not supported. Use MP3, WAV, or OGG
-      too_large: File exceeds the maximum allowed size of 2 MB
-      too_long: Audio must be 5 seconds or shorter
     upload:
       missing_input: 'No file or URL provided'
       invalid_url: 'Invalid URL provided'
@@ -206,17 +196,12 @@ en:
       signing_key:
         limit_reached: 'An inbox can have at most %{limit} signing keys'
     contacts:
-      outbound_message:
-        blank: Message cannot be empty
-        inbox_not_supported: Selected inbox does not support outbound messages
-        no_session: Contact has no previous session for this inbox
       import:
         failed: File is blank
       export:
         success: We will notify you once contacts export file is ready to view.
       email:
         invalid: Invalid email
-        already_exists_in_inbox: 'Contact with this email already exists in this inbox'
       phone_number:
         invalid: should be in e164 format
     companies:
@@ -360,38 +345,6 @@ en:
   reports:
     period: Reporting period %{since} to %{until}
     utc_warning: The report generated is in UTC timezone
-    agent_activity_csv:
-      agent_name: Agent name
-      email: Email
-      total_active_hours: Total active hours
-      online_hours: Online hours
-      busy_hours: Busy hours
-      offline_hours: Offline hours
-      current_status: Current status
-    conversation_details_csv:
-      conversation_id: 'conversation ID'
-      created_at: 'Start date'
-      inbox_name: 'Inbox'
-      team_name: 'Team'
-      contact_email: 'Contact email'
-      agent_nick: 'Operator name %{index}'
-      duration: 'Duration'
-      chat_resolution: 'Chat Resolution'
-      first_response_time: 'First Response Time'
-      avg_response_time: 'AVG Response Time'
-      csat_score: 'Conv Score (CSAT)'
-      csat_feedback: 'Feedback'
-      queue_entered_at: 'Queue entered at'
-      queue_accepted_at: 'Queue accepted at'
-      queue_left_at: 'Queue left at'
-      queue_exit_reason: 'Queue exit reason'
-      label: 'Category %{index}'
-      contact_name: 'Contact name'
-      chat_custom: 'Chat custom: %{attr}'
-      contact_custom: 'Contact custom: %{attr}'
-      contact_additional: 'Contact additional: %{attr}'
-      agent_chat_duration: 'Agent chat duration'
-      agent_chat_duration_individual: 'Agent chat duration %{index}'
     agent_csv:
       agent_name: Agent name
       conversations_count: Assigned conversations
@@ -399,23 +352,12 @@ en:
       avg_resolution_time: Avg resolution time
       resolution_count: Resolution Count
       avg_customer_waiting_time: Avg customer waiting time
-      agent_chat_duration: Avg chat duration
-      csat_score: CSAT Score
-    bot_csv:
-      bot_name: Bot
-      conversations_count: Conversation Count
-      avg_first_response_time: Avg first response time
-      avg_reply_time: Avg reply time
-      avg_resolution_time: Avg resolution time
     inbox_csv:
       inbox_name: Inbox name
       inbox_type: Inbox type
       conversations_count: No. of conversations
       avg_first_response_time: Avg first response time
       avg_resolution_time: Avg resolution time
-      avg_customer_waiting_time: Avg customer waiting time
-      resolution_count: Resolution Count
-      csat_score: CSAT Score
     label_csv:
       label_title: Label
       conversations_count: No. of conversations
@@ -423,32 +365,6 @@ en:
       avg_resolution_time: Avg resolution time
       avg_reply_time: Avg reply time
       resolution_count: Resolution Count
-      csat_score: CSAT Score
-    overview:
-      open_conversations: Open conversations
-      agent_status: Agent Status
-      resolutions: Resolutions
-      by_agents: Conversations by agents
-      by_teams: Conversations by teams
-    overview_csv:
-      period: Report Period
-      open: Open
-      unattended: Unnatended
-      unassigned: Unassigned
-      pending: Pending
-      resolved: Resolved
-      status: Status
-      count: Count
-      data: Data
-      no_data: No Data
-      hour: Hour
-      agent: Agent
-      team: Team
-      resolutions_count: Resolution Count
-      avg_resolution_time: AVG Resolution Time Count
-    metrics:
-      resolutions_count: Resolution Count
-      avg_resolution_time: AVG Resolution Time Count
     team_csv:
       team_name: Team name
       conversations_count: Conversations count
@@ -456,7 +372,6 @@ en:
       avg_resolution_time: Avg resolution time
       resolution_count: Resolution Count
       avg_customer_waiting_time: Avg customer waiting time
-      csat_score: CSAT Score
     conversation_csv:
       conversations_count: Conversations
       incoming_messages_count: Messages received
@@ -486,7 +401,6 @@ en:
         agent_name: Agent Name
         rating: Rating
         feedback: Feedback Comment
-        chat_created_at: Chat created date
         recorded_at: Recorded date
         review_notes: Review Notes
   notifications:
@@ -502,7 +416,6 @@ en:
     attachment: 'Attachment'
     no_content: 'No content'
   conversations:
-    closed_message: "Conversation is resolved. Please start a new conversation."
     captain:
       handoff: 'Transferring to another agent for further assistance.'
     messages:
@@ -511,10 +424,6 @@ en:
       instagram_shared_story_content: 'Shared story'
       instagram_shared_post_content: 'Shared post'
       deleted: This message was deleted
-      deleted_audit_note:
-        header: '🔒 [DELETED] Original message from %{agent_name}'
-        body_label: 'Message text:'
-        unknown_sender: 'operator'
       whatsapp:
         list_button_label: 'Choose an item'
         call_permission_request_body: 'We would like to call you regarding your conversation.'
@@ -528,11 +437,6 @@ en:
       delivery_status:
         error_code: 'Error code: %{error_code}'
     activity:
-      routing:
-          team_assigned_with_type: "Conversation assigned to team \"%{team_name}\" based on routing type \"%{routing_type_name}\""
-          team_assigned_default: "Conversation assigned to team \"%{team_name}\" (default routing)"
-          bot_assigned_with_type: "Bot \"%{bot_name}\" assigned based on routing type \"%{routing_type_name}\""
-          bot_assigned_default: "Bot \"%{bot_name}\" assigned (default routing)"
       captain:
         resolved: 'Conversation was marked resolved by %{user_name} due to inactivity'
         resolved_with_reason: 'Conversation was marked resolved by %{user_name} (%{reason})'
@@ -548,7 +452,6 @@ en:
         open: 'Conversation was reopened by %{user_name}'
         pending: 'Conversation was marked as pending by %{user_name}'
         snoozed: 'Conversation was snoozed by %{user_name}'
-        queued: 'Conversation was marked as queued'
         auto_resolved_days: 'Conversation was marked resolved by system due to %{count} days of inactivity'
         auto_resolved_hours: 'Conversation was marked resolved by system due to %{count} hours of inactivity'
         auto_resolved_minutes: 'Conversation was marked resolved by system due to %{count} minutes of inactivity'
@@ -583,10 +486,9 @@ en:
         permission_granted: '%{contact_name} accepted the call permission request.'
       csat:
         not_sent_due_to_messaging_window: 'CSAT survey not sent due to outgoing message restrictions'
-        rated: 'Chat rated %{rating}'
       auto_resolve:
         not_sent_due_to_messaging_window: 'Auto-resolve message not sent due to outgoing message restrictions'
-      muted: '%{user_name} has muted the conversation for %{blocked_until}'
+      muted: '%{user_name} has muted the conversation'
       unmuted: '%{user_name} has unmuted the conversation'
       via_copilot: '%{activity} via Copilot'
       auto_resolution_message: 'Resolving the conversation as it has been inactive for a while. Please start a new conversation if you need further assistance.'
@@ -595,7 +497,6 @@ en:
       ways_to_reach_you_message_body: 'Give the team a way to reach you.'
       email_input_box_message_body: 'Get notified by email'
       csat_input_message_body: 'Please rate the conversation'
-      csat_like_dislike_hint: 'You can rate this chat at any time. Click the "Rate chat" button near the attachment icon.'
     reply:
       email:
         header:
@@ -1073,25 +974,6 @@ en:
     filters:
       label: 'Filter by'
       all: 'All'
-    force_logout:
-      cancel: 'Cancel'
-      other_accounts_warning: 'Sign-in is shared across accounts, so users are also signed out of every other account they belong to.'
-      user:
-        menu: 'Force logout'
-        dialog_title: 'Log %{name} out everywhere?'
-        dialog_body: 'Ends every browser and mobile app session of this user, closes open tabs and stops push notifications. API access tokens keep working.'
-        confirm: 'Log out'
-        done: '%{email} was logged out of all sessions'
-      account:
-        title: 'Force logout all users'
-        description: 'Ends every browser and mobile app session of the users in this account and stops their push notifications. API access tokens and bots are not affected.'
-        button: 'Log out all users'
-        dialog_title:
-          one: 'Log out %{count} user?'
-          other: 'Log out %{count} users?'
-        dialog_body: 'Open tabs close right away. Your own super admin session stays.'
-        confirm: 'Log out all users'
-        started: 'Logging out the users of this account'
     instance_status:
       description: 'Versions and connection status of the services this installation runs on.'
       details: 'Details'

@@ -165,11 +165,6 @@
         "TYPE_TITLE": "Тип уведомления",
         "EMAIL": "Email",
         "PUSH": "Push-уведомления",
-        "DISPLAY_DURATION": "Время отображения уведомления",
-        "DISPLAY_DURATION_NOTE": "Время в секундах, в течение которого уведомление будет отображаться в панели управления",
-        "DISPLAY_DURATION_UNIT": "с",
-        "DEFAULT_TITLE": "Новое уведомление",
-        "DEFAULT_SENDER": "Контакт",
         "TYPES": {
           "CONVERSATION_CREATED": "Новый диалог создан",
           "CONVERSATION_ASSIGNED": "Вам назначен диалог",
@@ -225,14 +220,6 @@
         "SET_AVAILABILITY_SUCCESS": "Доступность успешно установлена",
         "SET_AVAILABILITY_ERROR": "Не удалось установить доступность, попробуйте снова",
         "IMPERSONATING_ERROR": "Невозможно изменить доступность выдавая себя за пользователя"
-      },
-      "INBOX":{
-        "LABEL": "Инбоксы",
-        "PLACEHOLDER": "Выберите инбоксы"
-      },
-      "TEAM":{
-        "LABEL": "Команды",
-        "PLACEHOLDER": "Выберите команды"
       },
       "EMAIL": {
         "LABEL": "Ваш адрес электронной почты",
@@ -336,9 +323,6 @@
     "INBOX_VIEW": "Просмотр входящих сообщений",
     "CONVERSATIONS": "Диалоги",
     "INBOX": "Мои Входящие",
-    "SUPERVISION": "Супервизия",
-    "SUPERVISION_SUPERVISE": "Наблюдение",
-    "SUPERVISION_INBOX": "Входящие",
     "ALL_CONVERSATIONS": "Диалоги",
     "MENTIONED_CONVERSATIONS": "Упоминания",
     "PARTICIPATING_CONVERSATIONS": "Участвующие",
@@ -363,7 +347,6 @@
     "CAPTAIN_SETTINGS": "Настройки",
     "HOME": "Главная",
     "AGENTS": "Операторы",
-    "AGENT_ACTIVITY": "Активность операторов",
     "AGENT_BOTS": "Боты",
     "AUDIT_LOGS": "Журнал аудита",
     "INBOXES": "Источники",
@@ -389,7 +372,6 @@
     "NEW_TEAM": "Новая команда",
     "NEW_INBOX": "Новые канал",
     "REPORTS_CONVERSATION": "Диалоги",
-    "ROUTING_TYPES": "Типы маршрутизации",
     "CSAT": "CSAT",
     "LIVE_CHAT": "Онлайн чат",
     "SMS": "SMS",
@@ -403,7 +385,6 @@
     "REPORTS_LABEL": "Категории",
     "REPORTS_INBOX": "Электронная почта",
     "REPORTS_TEAM": "Команда",
-    "REPORTS_AGENT_OVERVIEW": "Обзор операторов",
     "AGENT_ASSIGNMENT": "Назначение агента",
     "SET_AVAILABILITY_TITLE": "Установить себя",
     "SET_YOUR_AVAILABILITY": "Настройте ваши рабочие часы",
@@ -411,8 +392,6 @@
     "CUSTOM_ROLES": "Пользовательские роли",
     "BETA": "Бета",
     "REPORTS_OVERVIEW": "Обзор",
-    "REPORTS_QUEUED_CUSTOMERS": "Статистика очереди",
-    "REPORTS_ALL_METRICS": "Все метрики",
     "REAUTHORIZE": "Срок действия вашего источника истек, пожалуйста, переподключите\n чтобы снова получать и отправлять сообщения",
     "HELP_CENTER": {
       "TITLE": "Центр поддержки",
@@ -1167,10 +1146,6 @@
             "DESCRIPTION": "Назначить диалоги на основе доступной пропускной способности.",
             "PREMIUM_MESSAGE": "Upgrade to access balanced assignment and agent capacity management.",
             "PREMIUM_BADGE": "Premium"
-          },
-          "LEAST_BUSY": {
-            "LABEL": "Least busy",
-            "DESCRIPTION": "Назначить оператору с наименьшим числом открытых диалогов. Если таких несколько, выбирается тот, кто дольше всех не закрывал чат."
           }
         },
         "ASSIGNMENT_PRIORITY": {

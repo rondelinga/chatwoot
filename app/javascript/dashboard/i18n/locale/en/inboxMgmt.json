@@ -32,10 +32,6 @@
       }
     },
     "ADD": {
-      "PUBLIC_NAME": {
-        "LABEL": "Public name (shown to customers)",
-        "PLACEHOLDER": "Enter public name or leave blank to use internal name"
-      },
       "CHANNEL_NAME": {
         "LABEL": "Inbox Name",
         "PLACEHOLDER": "Enter your inbox name (eg: Acme Inc)",
@@ -712,57 +708,6 @@
       "BUTTON_TEXT": "Add agents",
       "ADD_AGENTS": "Adding Agents to your Inbox..."
     },
-    "TEAMS": {
-      "TITLE": "Teams",
-      "SUB_TEXT": "Link teams to this inbox. All team members automatically become inbox collaborators.",
-      "PICK_TEAMS": "Pick teams for the inbox",
-      "ADD_TITLE": "Teams",
-      "ADD_DESC": "Select teams whose members will have access to this inbox. Manage team members from Settings → Teams.",
-      "VALIDATION_ERROR": "Add at least one team to your new Source",
-      "BUTTON_TEXT": "Add teams",
-      "UPDATE_SUCCESS": "Inbox teams updated successfully",
-      "UPDATE_ERROR": "Could not update inbox teams. Please try again.",
-      "DERIVED_AGENTS": "Collaborators",
-      "DERIVED_AGENTS_SUB_TEXT": "Team members are synced from linked teams. Agents added directly stay in this inbox when teams change.",
-      "MANUAL": {
-        "BUTTON": "Add agent",
-        "TITLE": "Add agents to this inbox",
-        "DESCRIPTION": "These agents stay in the inbox even when team membership changes.",
-        "BADGE": "Added manually",
-        "CHIP_HINT": "Manual",
-        "SEARCH_PLACEHOLDER": "Search by name or email...",
-        "NO_RESULTS": "No agents found matching your search",
-        "NO_AVAILABLE": "All agents are already collaborators",
-        "ADD": "Add",
-        "CANCEL": "Cancel",
-        "REMOVE": "Remove",
-        "SUCCESS": "Agents added to the inbox",
-        "REMOVE_SUCCESS": "Agent removed from the inbox",
-        "ERROR": "Could not update inbox agents"
-      },
-      "URGENT": {
-        "BUTTON": "Set priority",
-        "TITLE": "Priority collaborators",
-        "DESCRIPTION": "Chats from this inbox are assigned to the selected collaborators first, ahead of older chats in the queue. If none of them are available, the chat follows the normal queue.",
-        "PRIORITY_FOR": "Priority for",
-        "CHIP_HINT": "Priority",
-        "SEARCH_PLACEHOLDER": "Search by name or email...",
-        "NO_RESULTS": "No agents found matching your search",
-        "SAVE": "Save",
-        "CANCEL": "Cancel",
-        "SUCCESS": "Inbox priority updated",
-        "ERROR": "Could not update inbox priority"
-      },
-      "ROUTING": {
-        "BOT": "Bot",
-        "NO_BOT": "No Bot",
-        "DEFAULT": "Default",
-        "NO_ROUTING_TYPE": "No Routing Type",
-        "ROUTING_TYPE": "Routing Type",
-        "TEAM": "Team",
-        "DEFAULT_TEAM_REQUIRED": "Default team is required"
-      }
-    },
     "FINISH": {
       "TITLE": "Your Inbox is ready!",
       "MESSAGE": "You can now engage with your customers through your new Channel. Happy supporting",
@@ -1368,10 +1313,6 @@
       "FORWARD_EMAIL_NOT_CONFIGURED": "Forwarding emails to your inbox is currently disabled on this installation. To use this feature, it must be enabled by your administrator. Please get in touch with them to proceed.",
       "ALLOW_MESSAGES_AFTER_RESOLVED": "Allow messages after conversation resolved",
       "ALLOW_MESSAGES_AFTER_RESOLVED_SUB_TEXT": "Allow the end-users to send messages even after the conversation is resolved.",
-      "QUEUE_NOTIFICATION": "Send queue notification email",
-      "QUEUE_NOTIFICATION_SUB_TEXT": "Notify the contact by email when their conversation is added to the queue.",
-      "RESOLUTION_NOTIFICATION": "Send conversation resolved notification email",
-      "RESOLUTION_NOTIFICATION_SUB_TEXT": "Notify the contact by email when their conversation is automatically resolved.",
       "WHATSAPP_SECTION_SUBHEADER": "This API Key is used for the integration with the WhatsApp APIs.",
       "WHATSAPP_SECTION_UPDATE_SUBHEADER": "Enter the new API key to be used for the integration with the WhatsApp APIs.",
       "WHATSAPP_SECTION_TITLE": "API Key",
@@ -1532,8 +1473,7 @@
       },
       "METHOD": {
         "ROUND_ROBIN": "Round robin",
-        "BALANCED": "Balanced assignment",
-        "LEAST_BUSY": "Least busy"
+        "BALANCED": "Balanced assignment"
       },
       "UPGRADE_PROMPT": "Custom assignment policies are available on the Business plan",
       "SELF_HOSTED_PROMPT": "Custom assignment policies are available on the Premium plan",
@@ -1598,24 +1538,12 @@
       },
       "TITLE": "Enable CSAT",
       "SUBTITLE": "Automatically trigger CSAT surveys at the end of conversations to understand how customers feel about their support experience. Track satisfaction trends and identify areas for improvement over time.",
-      "LIKE_DISLIKE_HINT": {
-        "LABEL": "Like/dislike hint message",
-        "PLACEHOLDER": "This message will be shown to the user to notify them that they can rate the conversation at any time",
-        "TOGGLE_LABEL": "Enable like/dislike hint message",
-        "TOGGLE_DESCRIPTION": "This message will be shown to the user to notify them that they can rate the conversation at any time"
-      },
       "DISPLAY_TYPE": {
         "LABEL": "Display type"
       },
-      "CSAT_ON_RESOLVE": {
-        "TOGGLE_LABEL": "Send CSAT on resolve",
-        "TOGGLE_DESCRIPTION": "Automatically send a CSAT survey when a conversation is resolved"
-      },
       "MESSAGE": {
         "LABEL": "Message",
-        "PLACEHOLDER": "Please enter a message to show users with the form",
-        "TOGGLE_LABEL": "Custom message",
-        "TOGGLE_DESCRIPTION": "Send a custom message along with the CSAT survey"
+        "PLACEHOLDER": "Please enter a message to show users with the form"
       },
       "BUTTON_TEXT": {
         "LABEL": "Button text",

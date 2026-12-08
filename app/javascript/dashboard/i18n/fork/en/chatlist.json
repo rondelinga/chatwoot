@@ -1,0 +1,16 @@
+{
+  "CHAT_LIST": {
+    "CLOSED_LABEL": "Resolved",
+    "HIDE_CHAT": "Hide Chat",
+    "DISMISS_ICON": "×",
+    "AGENTS_OVERVIEW": {
+      "BUTTON": "Overview",
+      "TOOLTIP": "View open conversations by agent"
+    },
+    "CHAT_STATUS_FILTER_ITEMS": {
+      "queued": {
+        "TEXT": "Queued"
+      }
+    }
+  }
+}

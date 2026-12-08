@@ -226,7 +226,6 @@ Rails.application.routes.draw do
                 get :labels
                 get :priority
               end
-              resource :queue, only: [:show, :destroy], controller: 'queues'
               draw :conversation_extensions
             end
             member do
@@ -297,8 +296,7 @@ Rails.application.routes.draw do
               resources :labels, only: [:create, :index]
               resources :notes
               get :attachments, to: 'attachments#index'
-              get :outbound_inboxes, to: 'outbound_messages#inboxes'
-              resource :outbound_message, only: [:create]
+              draw :contact_extensions
               post :call, on: :member, to: 'calls#create' if ChatwootApp.enterprise?
             end
           end
@@ -356,7 +354,6 @@ Rails.application.routes.draw do
 
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
-          resources :report_filter_presets, only: [:index, :create, :update, :destroy]
           resource :branded_email_layout, only: [:show, :update]
           resources :inboxes, only: [:index, :show, :create, :update, :destroy] do
             get :assignable_agents, on: :member
@@ -398,14 +395,7 @@ Rails.application.routes.draw do
               patch :update
             end
           end
-          resources :inbox_teams, only: [:show], param: :inbox_id do
-            collection do
-              patch :update
-            end
-          end
-          resources :labels, only: [:index, :show, :create, :update, :destroy] do
-            resource :pin, only: [:create, :destroy], controller: 'pinned_labels'
-          end
+          resources :labels, only: [:index, :show, :create, :update, :destroy]
 
           resources :notifications, only: [:index, :update, :destroy] do
             collection do
@@ -420,10 +410,7 @@ Rails.application.routes.draw do
           end
           resource :notification_settings, only: [:show, :update]
 
-          resource :inbox_teams, only: [:show, :update]
           draw :account_extensions
-          resource :inbox_priority_members, only: [:update]
-          resources :routing_types, only: [:index, :create, :update, :destroy]
           resources :teams do
             resources :team_members, only: [:index, :create] do
               collection do

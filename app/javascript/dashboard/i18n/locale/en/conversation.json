@@ -99,9 +99,6 @@
     },
     "SUCCESS_DELETE_MESSAGE": "Message deleted successfully",
     "FAIL_DELETE_MESSSAGE": "Couldn't delete message! Try again",
-    "DELETED_AUDIT_NOTE": {
-      "BADGE": "Deleted"
-    },
     "NO_RESPONSE": "No response",
     "REQUEST_CONTACT_INFO": {
       "ACTION": "Ask the customer to share their WhatsApp phone number",
@@ -165,9 +162,6 @@
       "REOPEN_ACTION": "Reopen",
       "OPEN_ACTION": "Open",
       "MORE_ACTIONS": "More actions",
-      "MUTE": "Mute",
-      "MUTED": "Muted",
-      "UNMUTE": "Unmute",
       "OPEN": "More",
       "CLOSE": "Close",
       "DETAILS": "details",
@@ -274,8 +268,6 @@
       "RESOLVED": "Mark as resolved",
       "MARK_AS_UNREAD": "Mark as unread",
       "MARK_AS_READ": "Mark as read",
-      "MUTE": "Mute notifications",
-      "UNMUTE": "Unmute notifications",
       "REOPEN": "Reopen conversation",
       "SNOOZE": {
         "TITLE": "Snooze",
@@ -519,7 +511,6 @@
     "ACCORDION": {
       "CONTACT_DETAILS": "Contact Details",
       "CONVERSATION_ACTIONS": "Conversation Actions",
-      "QUEUE_ACTIONS": "Queue Actions",
       "CONVERSATION_LABELS": "Conversation Labels",
       "CONVERSATION_INFO": "Conversation Information",
       "CONTACT_NOTES": "Contact Notes",
@@ -529,22 +520,6 @@
       "LINEAR_ISSUES": "Linked Linear Issues",
       "SHOPIFY_ORDERS": "Shopify Orders",
       "SHARED_FILES": "Attachments"
-    },
-    "QUEUE_ACTIONS": {
-      "STATUS_LABEL": "Queue status",
-      "STATUS": {
-        "WAITING": "Waiting",
-        "ASSIGNED": "Assigned",
-        "LEFT": "Left",
-        "NONE": "Not in queue"
-      },
-      "LOADING": "…",
-      "POSITION": "Position",
-      "LEAVE": "Mark as left",
-      "LEAVE_SUCCESS": "Conversation removed from queue",
-      "LEAVE_ERROR": "Could not remove conversation from queue",
-      "LOAD_ERROR": "Could not load queue status",
-      "EMPTY": "No queue entry for this conversation"
     },
     "SHARED_FILES": {
       "EMPTY": "No attachments yet",
