@@ -33,6 +33,7 @@
 #  index_messages_on_account_id                         (account_id)
 #  index_messages_on_account_id_and_inbox_id            (account_id,inbox_id)
 #  index_messages_on_additional_attributes_campaign_id  (((additional_attributes -> 'campaign_id'::text))) USING gin
+#  index_messages_on_audit_private_note_id              (audit_private_note_id) WHERE (audit_private_note_id IS NOT NULL)
 #  index_messages_on_content                            (content) USING gin
 #  index_messages_on_conv_account_created_desc          (conversation_id,account_id,created_at DESC)
 #  index_messages_on_conversation_account_type_created  (conversation_id,account_id,message_type,created_at)

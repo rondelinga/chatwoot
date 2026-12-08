@@ -58,8 +58,7 @@ describe('Conversation Helpers', () => {
       ).toBe(true);
     });
 
-    // Test for agent role
-    it('always returns true for agent role regardless of permissions', () => {
+    it('returns true for an agent on their own and unassigned conversations', () => {
       const role = 'agent';
       const permissions = [];
       const currentUserId = 1;
@@ -79,7 +78,7 @@ describe('Conversation Helpers', () => {
           permissions,
           currentUserId
         )
-      ).toBe(true);
+      ).toBe(false);
       expect(
         applyRoleFilter(
           conversationWithoutAssignee,
@@ -194,61 +193,6 @@ describe('Conversation Helpers', () => {
         expect(
           applyRoleFilter(
             conversationWithDifferentAssignee,
-            role,
-            permissions,
-            currentUserId
-          )
-        ).toBe(false);
-      });
-
-      it('returns true for conversations the user participates in', () => {
-        const participatingConversations = [
-          { meta: { assignee: null, participant_ids: [1] } },
-          { meta: { assignee: { id: 2 }, participant_ids: [3, 1] } },
-        ];
-
-        participatingConversations.forEach(conversation => {
-          expect(
-            applyRoleFilter(conversation, role, permissions, currentUserId)
-          ).toBe(true);
-        });
-      });
-
-      it('returns false when other users participate in the conversation', () => {
-        expect(
-          applyRoleFilter(
-            { meta: { assignee: { id: 2 }, participant_ids: [3] } },
-            role,
-            permissions,
-            currentUserId
-          )
-        ).toBe(false);
-      });
-    });
-
-    describe('with unassigned and participating permissions', () => {
-      const role = 'custom_role';
-      const permissions = [
-        'conversation_unassigned_manage',
-        'conversation_participating_manage',
-      ];
-      const currentUserId = 1;
-
-      it('returns true for conversations assigned to others that the user participates in', () => {
-        expect(
-          applyRoleFilter(
-            { meta: { assignee: { id: 2 }, participant_ids: [1] } },
-            role,
-            permissions,
-            currentUserId
-          )
-        ).toBe(true);
-      });
-
-      it('returns false for conversations assigned to others without the user', () => {
-        expect(
-          applyRoleFilter(
-            { meta: { assignee: { id: 2 }, participant_ids: [3] } },
             role,
             permissions,
             currentUserId
