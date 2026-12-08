@@ -6,7 +6,6 @@ import { LABEL_EVENTS } from '../../helper/AnalyticsHelper/events';
 
 export const state = {
   records: [],
-  pinnedLabelIds: [],
   uiFlags: {
     isFetching: false,
     isFetchingItem: false,
@@ -22,69 +21,42 @@ export const getters = {
   getUIFlags(_state) {
     return _state.uiFlags;
   },
+  // Pinned labels come first, each group sorted by title
   getLabelsOnSidebar(_state) {
-    const pinnedSet = new Set(_state.pinnedLabelIds);
-    const pinned = [];
-    const unpinned = [];
-
-    _state.records
+    const labels = _state.records
       .filter(record => record.show_on_sidebar)
-      .forEach(label => {
-        if (pinnedSet.has(label.id)) {
-          pinned.push(label);
-        } else {
-          unpinned.push(label);
-        }
-      });
-
+      .sort((a, b) => a.title.localeCompare(b.title));
     return [
-      ...pinned.sort((a, b) => a.title.localeCompare(b.title)),
-      ...unpinned.sort((a, b) => a.title.localeCompare(b.title)),
+      ...labels.filter(label => label.pinned_by_current_user),
+      ...labels.filter(label => !label.pinned_by_current_user),
     ];
   },
-  isPinned: _state => labelId => {
-    return _state.pinnedLabelIds.includes(labelId);
-  },
+  isPinned: _state => labelId =>
+    !!_state.records.find(record => record.id === labelId)
+      ?.pinned_by_current_user,
   getLabelById: _state => id => {
     return _state.records.find(record => record.id === Number(id)) || {};
   },
 };
 
 export const actions = {
+  // Pinning is a per-user flag on the label itself, so only that flag is flipped after the request
+  togglePin: async function togglePin({ commit, state: _state }, labelId) {
+    const label = _state.records.find(record => record.id === labelId);
+    const pinned = !label.pinned_by_current_user;
+    await (pinned ? LabelsAPI.pin(labelId) : LabelsAPI.unpin(labelId));
+    commit(types.EDIT_LABEL, { ...label, pinned_by_current_user: pinned });
+  },
+
   revalidate: async function revalidate({ commit }, { newKey }) {
     try {
       const isExistingKeyValid = await LabelsAPI.validateCacheKey(newKey);
       if (!isExistingKeyValid) {
         const response = await LabelsAPI.refetchAndCommit(newKey);
-        const labels = response.data.payload;
-        commit(types.SET_LABELS, labels);
-
-        const pinnedIds = labels
-          .filter(label => label.pinned_by_current_user)
-          .map(label => label.id);
-        commit(types.SET_PINNED_LABELS, pinnedIds);
+        commit(types.SET_LABELS, response.data.payload);
       }
     } catch (error) {
       // Ignore error
-    }
-  },
-
-  togglePin: async function togglePin({ commit, state: _state }, labelId) {
-    commit(types.SET_LABEL_UI_FLAG, { isPinning: true });
-    try {
-      const isPinned = _state.pinnedLabelIds.includes(labelId);
-
-      if (isPinned) {
-        await LabelsAPI.unpin(labelId);
-        commit(types.UNPIN_LABEL, labelId);
-      } else {
-        await LabelsAPI.pin(labelId);
-        commit(types.PIN_LABEL, labelId);
-      }
-    } catch (error) {
-      throw new Error(error);
-    } finally {
-      commit(types.SET_LABEL_UI_FLAG, { isPinning: false });
     }
   },
 
@@ -92,17 +64,10 @@ export const actions = {
     commit(types.SET_LABEL_UI_FLAG, { isFetching: true });
     try {
       const response = await LabelsAPI.get(true);
-
       const sortedLabels = response.data.payload.sort((a, b) =>
         a.title.localeCompare(b.title)
       );
       commit(types.SET_LABELS, sortedLabels);
-
-      const pinnedIds = sortedLabels
-        .filter(label => label.pinned_by_current_user)
-        .map(label => label.id);
-
-      commit(types.SET_PINNED_LABELS, pinnedIds);
     } catch (error) {
       // Ignore error
     } finally {
@@ -158,22 +123,7 @@ export const mutations = {
       ...data,
     };
   },
-  [types.PIN_LABEL](_state, labelId) {
-    if (!_state.pinnedLabelIds.includes(labelId)) {
-      _state.pinnedLabelIds.push(labelId);
-    }
-  },
 
-  [types.UNPIN_LABEL](_state, labelId) {
-    const index = _state.pinnedLabelIds.indexOf(labelId);
-    if (index > -1) {
-      _state.pinnedLabelIds.splice(index, 1);
-    }
-  },
-
-  [types.SET_PINNED_LABELS](_state, labelIds) {
-    _state.pinnedLabelIds = labelIds;
-  },
   [types.SET_LABELS]: MutationHelpers.set,
   [types.ADD_LABEL]: MutationHelpers.create,
   [types.EDIT_LABEL]: MutationHelpers.update,

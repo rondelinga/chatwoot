@@ -11,11 +11,11 @@ RSpec.describe Conversations::EventDataPresenter do
       {
         additional_attributes: {},
         meta: {
+          team_id: conversation.team_id,
           sender: conversation.contact.push_event_data,
           assignee: conversation.assigned_entity&.push_event_data,
           assignee_type: conversation.assignee_type,
           team: conversation.team&.push_event_data,
-          team_id: conversation.team_id,
           hmac_verified: conversation.contact_inbox.hmac_verified
         },
         id: conversation.display_id,

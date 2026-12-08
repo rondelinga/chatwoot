@@ -716,13 +716,15 @@ RSpec.describe Conversation do
     let(:conversation) { create(:conversation) }
     let(:expected_data) do
       {
+        resolved_by_contact: conversation.resolved_by_contact,
+        csat_response: {},
         additional_attributes: {},
         meta: {
+          team_id: conversation.team_id,
           sender: conversation.contact.push_event_data,
           assignee: conversation.assigned_entity&.push_event_data,
           assignee_type: conversation.assignee_type,
           team: conversation.team&.push_event_data,
-          team_id: conversation.team_id,
           hmac_verified: conversation.contact_inbox.hmac_verified
         },
         id: conversation.display_id,
@@ -746,9 +748,7 @@ RSpec.describe Conversation do
         updated_at: conversation.updated_at.to_f,
         waiting_since: conversation.waiting_since.to_i,
         priority: nil,
-        unread_count: 0,
-        resolved_by_contact: conversation.resolved_by_contact,
-        csat_response: {}
+        unread_count: 0
       }
     end
 
