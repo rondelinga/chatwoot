@@ -83,8 +83,11 @@
     <button type="button" class="<%= item %>" data-dialog-open="impersonate-dialog">
       <%= t("super_admin.users.impersonate") %>
     </button>
+    <%= render "super_admin/users/force_logout_menu_item", item: item %>
   </div>
 </details>
+
+<%= render "super_admin/users/force_logout_dialog", user: user %>
 
 <% if email_diagnostics && suppression == "bounce" %>
   <dialog id="unblock-email-dialog" aria-labelledby="unblock-email-dialog-title" class="rounded-xl border border-n-weak bg-n-solid-1 w-[calc(100%-2rem)] max-w-md p-5 text-n-slate-12 shadow-xl backdrop:bg-modal-backdrop-light dark:backdrop:bg-modal-backdrop-dark">

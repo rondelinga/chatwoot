@@ -10,6 +10,8 @@ gem 'sprockets-rails', '~> 3.5'
 
 # Reduces boot times through caching; required in config/boot.rb
 gem 'bootsnap', require: false
+# Transitive via bootsnap. Floor stays on the JRuby unpacker fix (CVE-2026-126366).
+gem 'msgpack', '>= 1.8.7'
 
 ##-- rails application helper gems --##
 gem 'acts-as-taggable-on'
@@ -53,6 +55,8 @@ gem 'net-smtp',  '~> 0.3.4'
 gem 'csv-safe'
 gem 'rubyzip', '~> 3.9', require: false
 
+gem 'caxlsx'
+gem 'caxlsx_rails'
 ##-- for active storage --##
 gem 'aws-sdk-s3', require: false
 gem 'aws-sdk-sesv2', require: false
@@ -80,7 +84,7 @@ gem 'faraday_middleware-aws-sigv4'
 ##--- gems for server & infra configuration ---##
 gem 'dotenv-rails', '>= 3.0.0'
 gem 'foreman'
-gem 'puma', '~> 7.2', '>= 7.2.1'
+gem 'puma', '~> 7.2', '>= 7.2.2'
 gem 'vite_rails'
 # metrics on heroku
 gem 'barnes'

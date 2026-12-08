@@ -23,6 +23,26 @@ RSpec.describe Internal::CheckNewVersionsJob do
     expect(InstallationConfig.find_by(name: 'CHATWOOT_SUPPORT_SCRIPT_URL').value).to eq '123'
   end
 
+  context 'when DISABLE_CHATWOOT_HUB_PLAN_SYNC is enabled' do
+    before do
+      create(:installation_config, name: 'INSTALLATION_PRICING_PLAN', value: 'enterprise')
+      create(:installation_config, name: 'INSTALLATION_PRICING_PLAN_QUANTITY', value: 10_000)
+      create(:installation_config, name: 'DISABLE_CHATWOOT_HUB_PLAN_SYNC', value: true)
+    end
+
+    it 'keeps the local plan and still syncs support tokens' do
+      data = { 'version' => '1.2.3', 'plan' => 'community', 'plan_quantity' => 0, 'chatwoot_support_website_token' => '123',
+               'chatwoot_support_identifier_hash' => '123', 'chatwoot_support_script_url' => '123' }
+      allow(ChatwootHub).to receive(:sync_with_hub).and_return(data)
+      job
+      expect(InstallationConfig.find_by(name: 'INSTALLATION_PRICING_PLAN').value).to eq 'enterprise'
+      expect(InstallationConfig.find_by(name: 'INSTALLATION_PRICING_PLAN_QUANTITY').value).to eq 10_000
+      expect(InstallationConfig.find_by(name: 'CHATWOOT_SUPPORT_WEBSITE_TOKEN').value).to eq '123'
+      expect(InstallationConfig.find_by(name: 'CHATWOOT_SUPPORT_IDENTIFIER_HASH').value).to eq '123'
+      expect(InstallationConfig.find_by(name: 'CHATWOOT_SUPPORT_SCRIPT_URL').value).to eq '123'
+    end
+  end
+
   it 'calls Internal::ReconcilePlanConfigService' do
     data = { 'version' => '1.2.3' }
     allow(ChatwootHub).to receive(:sync_with_hub).and_return(data)
