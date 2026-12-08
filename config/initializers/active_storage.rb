@@ -197,5 +197,34 @@ class ActiveStorageLegacyMessageReader
 end
 
 Rails.application.message_verifiers.rotate do |salt|
-  { serializer: ActiveStorageLegacyMessageReader } if salt == 'ActiveStorage'
+  { serializer: ActiveStorageLegacyMessageReader } if salt.to_s == 'ActiveStorage'
+end
+
+Rails.application.config.after_initialize do
+  next unless defined?(ActiveStorage) && ActiveStorage.verifier
+
+  ActiveStorage.verifier.rotate(serializer: ActiveStorageLegacyMessageReader)
+end
+
+module ActiveStorageSignedIdErrorRescue
+  private
+
+  def set_blob
+    super
+  rescue RuntimeError => e
+    raise unless e.message.include?('Unsupported serialization format')
+
+    head :not_found
+  end
+end
+
+Rails.application.config.to_prepare do
+  [
+    ActiveStorage::Blobs::RedirectController,
+    ActiveStorage::Blobs::ProxyController,
+    ActiveStorage::Representations::RedirectController,
+    ActiveStorage::Representations::ProxyController
+  ].each do |controller|
+    controller.prepend(ActiveStorageSignedIdErrorRescue) unless controller < ActiveStorageSignedIdErrorRescue
+  end
 end
