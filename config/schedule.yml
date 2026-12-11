@@ -92,3 +92,13 @@ remove_orphan_conversations_job:
   cron: '0 */12 * * *'
   class: 'Internal::RemoveOrphanConversationsJob'
   queue: housekeeping
+
+mia_agent_availability_reconcile_job:
+  cron: '* * * * *'
+  class: 'Mia::AgentAvailability::ReconcileJob'
+  queue: scheduled_jobs
+
+mia_agent_availability_heartbeat_job:
+  cron: '* * * * *'
+  class: 'Mia::AgentAvailability::HeartbeatJob'
+  queue: scheduled_jobs

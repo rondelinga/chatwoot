@@ -32,26 +32,8 @@ RSpec.describe 'Canned Responses API', type: :request do
             as: :json
 
         expect(response).to have_http_status(:success)
-        expect(response.parsed_body).to eq(account.canned_responses.as_json.map { |canned_response| canned_response.merge('files' => []) })
-      end
-
-      it 'returns the files attached to a canned response' do
-        canned_response = account.canned_responses.first
-        canned_response.files.attach(blob)
-
-        get "/api/v1/accounts/#{account.id}/canned_responses",
-            headers: agent.create_new_auth_token,
-            as: :json
-
-        expect(response).to conform_schema(200)
-        expect(response.parsed_body.first['files']).to eq(
-          [{
-            'signed_id' => blob.signed_id,
-            'filename' => 'sample.pdf',
-            'content_type' => 'application/pdf',
-            'byte_size' => blob.byte_size,
-            'file_url' => rails_blob_url(blob)
-          }]
+        expect(response.parsed_body).to eq(
+          account.canned_responses.accessible_to(agent).includes(:canned_response_scopes).as_json(include: :canned_response_scopes)
         )
       end
 
@@ -61,15 +43,15 @@ RSpec.describe 'Canned Responses API', type: :request do
         cr2 = create(:canned_response, account: account, content: 'Thanks for reaching out', short_code: 'content-with-thanks')
         cr3 = create(:canned_response, account: account, content: 'Thanks for reaching out', short_code: 'Thanks')
 
-        params = { search: 'thanks' }
-
         get "/api/v1/accounts/#{account.id}/canned_responses",
-            params: params,
+            params: { search: 'thanks' },
             headers: agent.create_new_auth_token,
             as: :json
 
         expect(response).to have_http_status(:success)
-        expect(response.parsed_body.pluck('id')).to eq([cr3, cr2, cr1].map(&:id))
+        expect(response.parsed_body).to eq(
+          [cr3, cr2, cr1].as_json(include: :canned_response_scopes)
+        )
       end
 
       it 'ignores null bytes in the search string' do
@@ -81,7 +63,7 @@ RSpec.describe 'Canned Responses API', type: :request do
             as: :json
 
         expect(response).to have_http_status(:success)
-        expect(response.parsed_body.pluck('id')).to eq([matching_response.id])
+        expect(response.parsed_body).to eq([matching_response].as_json(include: :canned_response_scopes))
       end
     end
   end
@@ -325,7 +307,7 @@ RSpec.describe 'Canned Responses API', type: :request do
                as: :json
 
         expect(response).to have_http_status(:success)
-        expect(CannedResponse.count).to eq(0)
+        expect(account.canned_responses.count).to eq(0)
       end
     end
   end

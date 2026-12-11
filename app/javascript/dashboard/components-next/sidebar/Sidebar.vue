@@ -31,6 +31,8 @@ import {
   resolveSidebarSort,
   sortSidebarItems,
 } from 'dashboard/helper/sidebarSort';
+import { LocalStorage } from 'shared/helpers/localStorage';
+import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -147,6 +149,12 @@ const expandedItem = ref(null);
 
 const setExpandedItem = name => {
   expandedItem.value = expandedItem.value === name ? null : name;
+  if (name === 'Supervision') {
+    LocalStorage.set(
+      LOCAL_STORAGE_KEYS.SUPERVISION_SIDEBAR_EXPANDED,
+      expandedItem.value === 'Supervision'
+    );
+  }
 };
 
 const {
@@ -263,6 +271,13 @@ const getSidebarSectionSort = useMapGetter(
 );
 
 onMounted(() => {
+  const supervisionExpanded = LocalStorage.get(
+    LOCAL_STORAGE_KEYS.SUPERVISION_SIDEBAR_EXPANDED
+  );
+  if (supervisionExpanded === true && !expandedItem.value) {
+    expandedItem.value = 'Supervision';
+  }
+
   store.dispatch('labels/get');
   store.dispatch('inboxes/get');
   store.dispatch('notifications/unReadCount');
@@ -354,6 +369,17 @@ const newReportRoutes = () => [
     label: t('SIDEBAR.REPORTS_AGENT'),
     to: accountScopedRoute('agent_reports_index'),
     activeOn: ['agent_reports_show'],
+  },
+  {
+    name: 'Reports Agent Activity',
+    label: t('SIDEBAR.AGENT_ACTIVITY'),
+    to: accountScopedRoute('agent_activity'),
+  },
+  {
+    name: 'Reports Agent Overview',
+    label: t('SIDEBAR.REPORTS_AGENT_OVERVIEW'),
+    to: accountScopedRoute('agent_reports_show_empty'),
+    activeOn: ['agent_reports_show', 'agent_reports_show_empty'],
   },
   {
     name: 'Reports Label',
@@ -513,6 +539,28 @@ const menuItems = computed(() => {
               label: label.title,
             }),
           })),
+        },
+      ],
+    },
+    {
+      name: 'Supervision',
+      label: t('SIDEBAR.SUPERVISION'),
+      icon: 'i-lucide-eye',
+      children: [
+        {
+          name: 'Supervise',
+          label: t('SIDEBAR.SUPERVISION_SUPERVISE'),
+          to: accountScopedRoute('supervision_supervise'),
+          activeOn: [
+            'supervision_supervise',
+            'supervision_supervise_conversation',
+          ],
+        },
+        {
+          name: 'Supervision Inbox',
+          label: t('SIDEBAR.SUPERVISION_INBOX'),
+          to: accountScopedRoute('supervision_inbox'),
+          activeOn: ['supervision_inbox'],
         },
       ],
     },
@@ -707,6 +755,11 @@ const menuItems = computed(() => {
       icon: 'i-lucide-chart-spline',
       children: [
         {
+          name: 'Reports All Metrics',
+          label: t('SIDEBAR.REPORTS_ALL_METRICS'),
+          to: accountScopedRoute('all_conversation_metrics_reports'),
+        },
+        {
           name: 'Report Overview',
           label: t('SIDEBAR.REPORTS_OVERVIEW'),
           to: accountScopedRoute('account_overview_reports'),
@@ -721,6 +774,11 @@ const menuItems = computed(() => {
           name: 'Reports CSAT',
           label: t('SIDEBAR.CSAT'),
           to: accountScopedRoute('csat_reports'),
+        },
+        {
+          name: 'Reports Queued Customers',
+          label: t('SIDEBAR.REPORTS_QUEUED_CUSTOMERS'),
+          to: accountScopedRoute('queued_customers_reports'),
         },
         {
           name: 'Reports SLA',
@@ -852,6 +910,39 @@ const menuItems = computed(() => {
           ],
           to: accountScopedRoute('settings_teams_list'),
         },
+        {
+          name: 'Settings Routing Types',
+          label: t('SIDEBAR.ROUTING_TYPES'),
+          icon: 'i-lucide-route',
+          activeOn: ['routing_types_list'],
+          to: accountScopedRoute('routing_types_list'),
+        },
+        {
+          name: 'Settings Inboxes',
+          label: t('SIDEBAR.INBOXES'),
+          icon: 'i-lucide-inbox',
+          activeOn: [
+            'settings_inbox_list',
+            'settings_inbox_show',
+            'settings_inbox_new',
+            'settings_inbox_finish',
+            'settings_inboxes_page_channel',
+            'settings_inboxes_add_agents',
+          ],
+          to: accountScopedRoute('settings_inbox_list'),
+        },
+        {
+          name: 'Settings Custom Attributes',
+          label: t('SIDEBAR.CUSTOM_ATTRIBUTES'),
+          icon: 'i-lucide-code',
+          to: accountScopedRoute('attributes_list'),
+        },
+        {
+          name: 'Settings Custom Roles',
+          label: t('SIDEBAR.CUSTOM_ROLES'),
+          icon: 'i-lucide-shield-plus',
+          to: accountScopedRoute('custom_roles_list'),
+        },
         ...(hasAdvancedAssignment.value
           ? [
               {
@@ -872,20 +963,6 @@ const menuItems = computed(() => {
             ]
           : []),
         {
-          name: 'Settings Inboxes',
-          label: t('SIDEBAR.INBOXES'),
-          icon: 'i-lucide-inbox',
-          activeOn: [
-            'settings_inbox_list',
-            'settings_inbox_show',
-            'settings_inbox_new',
-            'settings_inbox_finish',
-            'settings_inboxes_page_channel',
-            'settings_inboxes_add_agents',
-          ],
-          to: accountScopedRoute('settings_inbox_list'),
-        },
-        {
           name: 'Settings Templates',
           label: t('SIDEBAR.WHATSAPP_TEMPLATES'),
           icon: 'i-lucide-layout-template',
@@ -896,12 +973,6 @@ const menuItems = computed(() => {
           label: t('SIDEBAR.LABELS'),
           icon: 'i-lucide-tags',
           to: accountScopedRoute('labels_list'),
-        },
-        {
-          name: 'Settings Custom Attributes',
-          label: t('SIDEBAR.CUSTOM_ATTRIBUTES'),
-          icon: 'i-lucide-code',
-          to: accountScopedRoute('attributes_list'),
         },
         {
           name: 'Settings Automation',
@@ -950,12 +1021,6 @@ const menuItems = computed(() => {
           label: t('SIDEBAR.AUDIT_LOGS'),
           icon: 'i-lucide-briefcase',
           to: accountScopedRoute('auditlogs_list'),
-        },
-        {
-          name: 'Settings Custom Roles',
-          label: t('SIDEBAR.CUSTOM_ROLES'),
-          icon: 'i-lucide-shield-plus',
-          to: accountScopedRoute('custom_roles_list'),
         },
         {
           name: 'Settings Sla',

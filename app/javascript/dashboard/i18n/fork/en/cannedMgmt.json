@@ -1,0 +1,35 @@
+{
+  "CANNED_MGMT": {
+    "LIST": {
+      "TABLE_HEADER": {
+        "VISIBILITY": "Visibility"
+      }
+    },
+    "ADD": {
+      "FORM": {
+        "VISIBILITY": {
+          "LABEL": "Visibility",
+          "PUBLIC": {
+            "LABEL": "Public",
+            "DESCRIPTION": "Available to all account operators"
+          },
+          "PRIVATE": {
+            "LABEL": "Individual",
+            "DESCRIPTION": "Available only to the selected operator, team, or inbox"
+          }
+        },
+        "SCOPE": {
+          "LABEL": "Assign for",
+          "USER": "Operator",
+          "TEAM": "Team",
+          "INBOX": "Inbox",
+          "PLACEHOLDER": "Choose..."
+        }
+      }
+    },
+    "VISIBILITY": {
+      "PUBLIC": "Public",
+      "PRIVATE": "Individual"
+    }
+  }
+}

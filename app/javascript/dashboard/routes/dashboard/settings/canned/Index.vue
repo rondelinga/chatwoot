@@ -1,6 +1,7 @@
 <script setup>
 import { useAlert } from 'dashboard/composables';
-import CannedResponseDialog from './CannedResponseDialog.vue';
+import AddCanned from './AddCanned.vue';
+import EditCanned from './EditCanned.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import { computed, onMounted, ref } from 'vue';
@@ -73,16 +74,8 @@ const toggleSort = () => {
   sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
 };
 
-const fetchCannedResponses = async () => {
-  try {
-    await store.dispatch('getCannedResponse');
-  } catch (error) {
-    // Ignore Error
-  }
-};
-
 onMounted(() => {
-  fetchCannedResponses();
+  store.dispatch('getCannedResponse', { all: true });
 });
 
 const showAlertMessage = message => {
@@ -136,6 +129,7 @@ const confirmDeletion = () => {
 const tableHeaders = computed(() => {
   return [
     t('CANNED_MGMT.LIST.TABLE_HEADER.SHORT_CODE'),
+    t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY'),
     t('CANNED_MGMT.LIST.TABLE_HEADER.ACTIONS'),
   ];
 });
@@ -248,6 +242,23 @@ usePageCommands(() => [
                 </div>
               </BaseTableCell>
 
+              <BaseTableCell>
+                <span
+                  class="px-2 py-0.5 rounded-full text-xs font-medium"
+                  :class="
+                    cannedItem.visibility === 'public_response'
+                      ? 'bg-n-teal-2 text-n-teal-11'
+                      : 'bg-n-amber-2 text-n-amber-11'
+                  "
+                >
+                  {{
+                    cannedItem.visibility === 'public_response'
+                      ? $t('CANNED_MGMT.VISIBILITY.PUBLIC')
+                      : $t('CANNED_MGMT.VISIBILITY.PRIVATE')
+                  }}
+                </span>
+              </BaseTableCell>
+
               <BaseTableCell align="end" class="w-24">
                 <div class="flex gap-3 justify-end flex-shrink-0">
                   <Button
@@ -273,12 +284,21 @@ usePageCommands(() => [
         </template>
       </BaseTable>
     </template>
-    <CannedResponseDialog v-if="showAddPopup" @close="hideAddPopup" />
-    <CannedResponseDialog
-      v-if="showEditPopup"
-      :canned-response="activeResponse"
-      @close="hideEditPopup"
-    />
+    <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">
+      <AddCanned :on-close="hideAddPopup" />
+    </woot-modal>
+
+    <woot-modal v-model:show="showEditPopup" :on-close="hideEditPopup">
+      <EditCanned
+        v-if="showEditPopup"
+        :id="activeResponse.id"
+        :edshort-code="activeResponse.short_code"
+        :edcontent="activeResponse.content"
+        :edvisibility="activeResponse.visibility"
+        :edscopes="activeResponse.canned_response_scopes || []"
+        :on-close="hideEditPopup"
+      />
+    </woot-modal>
 
     <woot-delete-modal
       v-model:show="showDeleteConfirmationPopup"

@@ -104,6 +104,7 @@ export default {
   },
   data() {
     return {
+      selectedPublicName: '',
       avatarFile: null,
       avatarUrl: '',
       greetingEnabled: true,
@@ -114,6 +115,8 @@ export default {
       locktoSingleConversation: false,
       allowMessagesAfterResolved: true,
       continuityViaEmail: true,
+      queueNotificationEnabled: true,
+      resolutionNotificationEnabled: true,
       selectedInboxName: '',
       channelWebsiteUrl: '',
       webhookUrl: '',
@@ -570,6 +573,7 @@ export default {
 
       this.avatarUrl = this.inbox.avatar_url;
       this.selectedInboxName = this.inbox.name;
+      this.selectedPublicName = this.inbox.public_name || '';
       this.webhookUrl = this.inbox.webhook_url;
       this.greetingEnabled = this.inbox.greeting_enabled || false;
       this.greetingMessage = this.inbox.greeting_message || '';
@@ -579,6 +583,10 @@ export default {
       this.allowMessagesAfterResolved =
         this.inbox.allow_messages_after_resolved;
       this.continuityViaEmail = this.inbox.continuity_via_email;
+      this.queueNotificationEnabled =
+        this.inbox.queue_notification_enabled ?? true;
+      this.resolutionNotificationEnabled =
+        this.inbox.resolution_notification_enabled ?? true;
       this.channelWebsiteUrl = this.inbox.website_url;
       this.channelWelcomeTitle = this.inbox.welcome_title;
       this.channelWelcomeTagline = this.inbox.welcome_tagline || '';
@@ -720,6 +728,7 @@ export default {
         const payload = {
           id: this.currentInboxId,
           name: this.selectedInboxName?.trim(),
+          public_name: this.selectedPublicName || null,
           enable_email_collect: this.emailCollectEnabled,
           allow_messages_after_resolved: this.allowMessagesAfterResolved,
           greeting_enabled: this.greetingEnabled,
@@ -732,6 +741,8 @@ export default {
           lock_to_single_conversation: this.locktoSingleConversation,
           sender_name_type: this.senderNameType,
           business_name: this.businessName || null,
+          queue_notification_enabled: this.queueNotificationEnabled,
+          resolution_notification_enabled: this.resolutionNotificationEnabled,
           channel: {
             widget_color: this.inbox.widget_color,
             website_url: this.channelWebsiteUrl,
@@ -986,6 +997,15 @@ export default {
                     : ''
                 "
                 @blur="v$.selectedInboxName.$touch"
+              />
+            </SettingsFieldSection>
+            <SettingsFieldSection
+              :label="$t('INBOX_MGMT.ADD.PUBLIC_NAME.LABEL')"
+            >
+              <woot-input
+                v-model="selectedPublicName"
+                class="[&>input]:!mb-0"
+                :placeholder="$t('INBOX_MGMT.ADD.PUBLIC_NAME.PLACEHOLDER')"
               />
             </SettingsFieldSection>
             <SettingsFieldSection
@@ -1426,6 +1446,28 @@ export default {
                 :hide-toggle="isContinuityDisabled"
                 :class="
                   isContinuityDisabled ? 'cursor-not-allowed opacity-50' : ''
+                "
+              />
+
+              <SettingsToggleSection
+                v-if="isAnEmailChannel"
+                v-model="queueNotificationEnabled"
+                :header="$t('INBOX_MGMT.SETTINGS_POPUP.QUEUE_NOTIFICATION')"
+                :description="
+                  $t('INBOX_MGMT.SETTINGS_POPUP.QUEUE_NOTIFICATION_SUB_TEXT')
+                "
+              />
+
+              <SettingsToggleSection
+                v-if="isAnEmailChannel"
+                v-model="resolutionNotificationEnabled"
+                :header="
+                  $t('INBOX_MGMT.SETTINGS_POPUP.RESOLUTION_NOTIFICATION')
+                "
+                :description="
+                  $t(
+                    'INBOX_MGMT.SETTINGS_POPUP.RESOLUTION_NOTIFICATION_SUB_TEXT'
+                  )
                 "
               />
             </SettingsAccordion>
