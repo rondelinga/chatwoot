@@ -238,6 +238,126 @@ RSpec.describe '/api/v1/widget/conversations/toggle_typing', type: :request do
       expect(contact_inbox.reload.contact.phone_number).to be_nil
     end
 
+    context 'when the client abuse guard is enabled' do
+      let(:chrome_on_mac) do
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 ' \
+          '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+      end
+      let(:chrome_1248) do
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' \
+          '(KHTML, like Gecko) Chrome/1248.0.0.0 Safari/537.36'
+      end
+      let(:chrome_on_linux) do
+        'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 ' \
+          '(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+      end
+
+      before { account.update_client_abuse_guard!(true) }
+
+      def post_widget_conversation(user_agent, content)
+        post '/api/v1/widget/conversations',
+             headers: { 'X-Auth-Token' => token, 'User-Agent' => user_agent },
+             params: { website_token: web_widget.website_token, message: { content: content } },
+             as: :json
+      end
+
+      def capture_info_logs
+        logs = []
+        allow(Rails.logger).to receive(:info).and_wrap_original do |original, *args, &block|
+          logs << (args.first || block&.call).to_s
+          original.call(*args, &block)
+        end
+        logs
+      end
+
+      it 'keeps a numeric client id on a real browser in the queue' do
+        contact.update!(identifier: '104228')
+
+        post_widget_conversation(chrome_on_mac, 'hello')
+
+        expect(response).to have_http_status(:success)
+        expect(response.parsed_body['status']).not_to eq('resolved')
+        expect(contact.reload).not_to be_blocked
+      end
+
+      it 'does not start a chat when the identifier is not numeric' do
+        web_widget.inbox.update!(allow_messages_after_resolved: false)
+        contact.update!(identifier: 'IT department')
+        logs = capture_info_logs
+
+        expect { post_widget_conversation(chrome_on_mac, 'I am from IT') }.not_to change(Conversation, :count)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response.parsed_body).to eq({})
+        expect(response.body).not_to include('conversation_closed', 'скамер', 'IT department', 'не является')
+        expect(contact.reload).to be_blocked
+        expect(logs.join("\n")).to include(
+          'не смог начать чат',
+          'I am from IT',
+          'IT department',
+          'не является числовым id клиента',
+          'Chrome/131.0.0.0'
+        )
+      end
+
+      it 'does not start a chat for a later message from that contact' do
+        web_widget.inbox.update!(allow_messages_after_resolved: false)
+        contact.update!(identifier: 'IT department')
+        logs = capture_info_logs
+
+        expect do
+          post '/api/v1/widget/messages',
+               headers: { 'X-Auth-Token' => token, 'User-Agent' => chrome_on_mac },
+               params: { website_token: web_widget.website_token, message: { content: 'again' } },
+               as: :json
+        end.not_to change(Conversation, :count)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response.parsed_body).to eq({})
+        expect(response.body).not_to include('conversation_closed', 'скамер', 'again')
+        expect(logs.join("\n")).to include('again')
+      end
+
+      it 'does not start a chat for Chrome 1248' do
+        contact.update!(identifier: '104228')
+        logs = capture_info_logs
+
+        expect { post_widget_conversation(chrome_1248, 'scam') }.not_to change(Conversation, :count)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response.parsed_body).to eq({})
+        expect(response.body).not_to include('conversation_closed', 'скамер', 'Chrome 1248', 'сработала маска')
+        expect(contact.reload).to be_blocked
+        expect(logs.join("\n")).to include('Chrome 1248', 'сработала маска браузера и ОС', 'scam', 'browser_name')
+      end
+
+      it 'does not start a chat for Chrome on Generic Linux' do
+        contact.update!(identifier: '104228')
+        logs = capture_info_logs
+
+        expect { post_widget_conversation(chrome_on_linux, 'scam') }.not_to change(Conversation, :count)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response.parsed_body).to eq({})
+        expect(response.body).not_to include('conversation_closed', 'скамер', 'Generic Linux', 'сработала маска')
+        expect(contact.reload).to be_blocked
+        expect(logs.join("\n")).to include('Generic Linux', 'Chrome 124.0.0.0', 'сработала маска браузера и ОС', 'scam')
+      end
+
+      it 'does not start a chat when a blocked contact retries with a normal browser' do
+        contact.update!(identifier: '104228', blocked: true)
+        logs = capture_info_logs
+
+        expect { post_widget_conversation(chrome_on_mac, 'retry as chrome') }.not_to change(Conversation, :count)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response.parsed_body).to eq({})
+        expect(response.body).not_to include('conversation_closed', 'скамер', 'retry as chrome')
+        expect(contact.reload).to be_blocked
+        expect(logs.join("\n")).to include('retry as chrome')
+      end
+    end
+
     context 'when the inbox uses like/dislike csat' do
       before { web_widget.inbox.update!(csat_survey_enabled: true, csat_config: { 'display_type' => 'like_dislike' }) }
 

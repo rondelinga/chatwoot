@@ -118,6 +118,13 @@ en:
     templates:
       csat_like_dislike_hint: You can rate this chat at any time. Click the "Rate chat" button near the attachment icon.
   super_admin:
+    client_abuse_guard:
+      title: Block suspicious clients
+      description: When a contact identifier is not a numeric client id, or the browser and OS match a known scam mask, the contact and their chats are blocked.
+      toggle: Enabled for this account
+      save: Save
+      enabled: Suspicious clients will be blocked for this account
+      disabled: Suspicious clients will not be blocked for this account
     force_logout:
       cancel: Cancel
       other_accounts_warning: Sign-in is shared across accounts, so users are also signed out of every other account they belong to.
