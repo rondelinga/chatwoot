@@ -1,5 +1,6 @@
 import languagesConfig from '../../../../../config/initializers/languages.rb?raw';
 import messages from '../index';
+import { withForkTranslations } from '../fork';
 
 const localeFiles = import.meta.glob('../locale/*/*.json', {
   eager: true,
@@ -22,7 +23,11 @@ describe('dashboard i18n', () => {
       if (!messages[locale]) return;
 
       Object.entries(translations).forEach(([key, value]) => {
-        expect(messages[locale][key], `${path} ${key}`).toEqual(value);
+        // Fork translations are merged over the upstream files on purpose
+        const expected = withForkTranslations({ [locale]: { [key]: value } })[
+          locale
+        ][key];
+        expect(messages[locale][key], `${path} ${key}`).toEqual(expected);
       });
     });
   });

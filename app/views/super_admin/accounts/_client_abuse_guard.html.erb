@@ -1,0 +1,17 @@
+<%# locals: (page:) -%>
+<%= form_with url: super_admin_account_client_abuse_guard_path(page.resource), method: :patch,
+               class: "flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4" do |form| %>
+  <div class="min-w-0">
+    <h2 class="text-heading-3"><%= t("super_admin.client_abuse_guard.title") %></h2>
+    <p class="text-body-main text-n-slate-11"><%= t("super_admin.client_abuse_guard.description") %></p>
+  </div>
+  <div class="flex items-center gap-3">
+    <label class="flex items-center gap-2 text-body-main text-n-slate-12" for="client_abuse_guard_enabled">
+      <%= hidden_field_tag :enabled, "0" %>
+      <%= check_box_tag :enabled, "1", page.resource.client_abuse_guard_enabled?,
+                         id: "client_abuse_guard_enabled", class: ui(:checkbox) %>
+      <%= t("super_admin.client_abuse_guard.toggle") %>
+    </label>
+    <%= render "button", label: t("super_admin.client_abuse_guard.save"), submit: form %>
+  </div>
+<% end %>

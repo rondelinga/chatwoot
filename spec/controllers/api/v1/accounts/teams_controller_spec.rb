@@ -159,6 +159,19 @@ RSpec.describe 'Teams API', type: :request do
         expect(response).to have_http_status(:success)
         expect(Team.count).to eq(0)
       end
+
+      it 'destroys the team when it is assigned to an inbox' do
+        inbox = create(:inbox, account: account)
+        InboxTeam.create!(inbox: inbox, team: team)
+
+        delete "/api/v1/accounts/#{account.id}/teams/#{team.id}",
+               headers: administrator.create_new_auth_token,
+               as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(Team.count).to eq(0)
+        expect(InboxTeam.where(inbox_id: inbox.id)).to be_empty
+      end
     end
   end
 end

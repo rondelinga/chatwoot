@@ -4,7 +4,6 @@ import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useConfig } from 'dashboard/composables/useConfig';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
-import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useCommandBar } from '@chatwoot/jumpbar';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
@@ -18,7 +17,9 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
+import SidebarTrialCard from './SidebarTrialCard.vue';
 import SidebarChangelogButton from './SidebarChangelogButton.vue';
+import { useTrialStatus } from 'dashboard/composables/useTrialStatus';
 import ChannelLeaf from './ChannelLeaf.vue';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import EmojiIcon from 'next/emoji-icon-picker/EmojiIcon.vue';
@@ -31,6 +32,8 @@ import {
   resolveSidebarSort,
   sortSidebarItems,
 } from 'dashboard/helper/sidebarSort';
+import { LocalStorage } from 'shared/helpers/localStorage';
+import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -47,6 +50,7 @@ const emit = defineEmits([
 ]);
 
 const { accountScopedRoute, isOnChatwootCloud } = useAccount();
+const { isTrialing, isTrialWithoutCard } = useTrialStatus();
 const { isEnterprise } = useConfig();
 const store = useStore();
 
@@ -62,6 +66,13 @@ const { t } = useI18n();
 const isACustomBrandedInstance = useMapGetter(
   'globalConfig/isACustomBrandedInstance'
 );
+// The trial card takes the changelog's place while an account is trialing.
+const showChangelog = computed(
+  () =>
+    isOnChatwootCloud.value &&
+    !isACustomBrandedInstance.value &&
+    !isTrialing.value
+);
 const isRTL = useMapGetter('accounts/isRTL');
 
 const { width: windowWidth } = useWindowSize();
@@ -73,18 +84,15 @@ const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
 );
 
-const isMonitorsAvailable = computed(
-  () =>
-    (isOnChatwootCloud.value || isEnterprise) &&
-    [FEATURE_FLAGS.REPORTS, FEATURE_FLAGS.CONVERSATION_MONITORS].every(flag =>
-      isFeatureEnabledonAccount.value(accountId.value, flag)
-    )
-);
-
-const { uiSettings } = useUISettings();
-const hasCommandBarV2 = computed(
-  () => uiSettings.value.command_bar_v2 === true
-);
+const isMonitorsAvailable = computed(() => {
+  const isEnabled = flag =>
+    isFeatureEnabledonAccount.value(accountId.value, flag);
+  if (!(isOnChatwootCloud.value || isEnterprise)) return false;
+  if (!isEnabled(FEATURE_FLAGS.REPORTS)) return false;
+  return (
+    isEnabled(FEATURE_FLAGS.CONVERSATION_MONITORS) || isTrialWithoutCard.value
+  );
+});
 
 const hasAdvancedAssignment = computed(() => {
   return isFeatureEnabledonAccount.value(
@@ -147,6 +155,12 @@ const expandedItem = ref(null);
 
 const setExpandedItem = name => {
   expandedItem.value = expandedItem.value === name ? null : name;
+  if (name === 'Supervision') {
+    LocalStorage.set(
+      LOCAL_STORAGE_KEYS.SUPERVISION_SIDEBAR_EXPANDED,
+      expandedItem.value === 'Supervision'
+    );
+  }
 };
 
 const {
@@ -263,6 +277,13 @@ const getSidebarSectionSort = useMapGetter(
 );
 
 onMounted(() => {
+  const supervisionExpanded = LocalStorage.get(
+    LOCAL_STORAGE_KEYS.SUPERVISION_SIDEBAR_EXPANDED
+  );
+  if (supervisionExpanded === true && !expandedItem.value) {
+    expandedItem.value = 'Supervision';
+  }
+
   store.dispatch('labels/get');
   store.dispatch('inboxes/get');
   store.dispatch('notifications/unReadCount');
@@ -354,6 +375,17 @@ const newReportRoutes = () => [
     label: t('SIDEBAR.REPORTS_AGENT'),
     to: accountScopedRoute('agent_reports_index'),
     activeOn: ['agent_reports_show'],
+  },
+  {
+    name: 'Reports Agent Activity',
+    label: t('SIDEBAR.AGENT_ACTIVITY'),
+    to: accountScopedRoute('agent_activity'),
+  },
+  {
+    name: 'Reports Agent Overview',
+    label: t('SIDEBAR.REPORTS_AGENT_OVERVIEW'),
+    to: accountScopedRoute('agent_reports_show_empty'),
+    activeOn: ['agent_reports_show', 'agent_reports_show_empty'],
   },
   {
     name: 'Reports Label',
@@ -513,6 +545,28 @@ const menuItems = computed(() => {
               label: label.title,
             }),
           })),
+        },
+      ],
+    },
+    {
+      name: 'Supervision',
+      label: t('SIDEBAR.SUPERVISION'),
+      icon: 'i-lucide-eye',
+      children: [
+        {
+          name: 'Supervise',
+          label: t('SIDEBAR.SUPERVISION_SUPERVISE'),
+          to: accountScopedRoute('supervision_supervise'),
+          activeOn: [
+            'supervision_supervise',
+            'supervision_supervise_conversation',
+          ],
+        },
+        {
+          name: 'Supervision Inbox',
+          label: t('SIDEBAR.SUPERVISION_INBOX'),
+          to: accountScopedRoute('supervision_inbox'),
+          activeOn: ['supervision_inbox'],
         },
       ],
     },
@@ -707,6 +761,11 @@ const menuItems = computed(() => {
       icon: 'i-lucide-chart-spline',
       children: [
         {
+          name: 'Reports All Metrics',
+          label: t('SIDEBAR.REPORTS_ALL_METRICS'),
+          to: accountScopedRoute('all_conversation_metrics_reports'),
+        },
+        {
           name: 'Report Overview',
           label: t('SIDEBAR.REPORTS_OVERVIEW'),
           to: accountScopedRoute('account_overview_reports'),
@@ -721,6 +780,11 @@ const menuItems = computed(() => {
           name: 'Reports CSAT',
           label: t('SIDEBAR.CSAT'),
           to: accountScopedRoute('csat_reports'),
+        },
+        {
+          name: 'Reports Queued Customers',
+          label: t('SIDEBAR.REPORTS_QUEUED_CUSTOMERS'),
+          to: accountScopedRoute('queued_customers_reports'),
         },
         {
           name: 'Reports SLA',
@@ -852,6 +916,39 @@ const menuItems = computed(() => {
           ],
           to: accountScopedRoute('settings_teams_list'),
         },
+        {
+          name: 'Settings Routing Types',
+          label: t('SIDEBAR.ROUTING_TYPES'),
+          icon: 'i-lucide-route',
+          activeOn: ['routing_types_list'],
+          to: accountScopedRoute('routing_types_list'),
+        },
+        {
+          name: 'Settings Inboxes',
+          label: t('SIDEBAR.INBOXES'),
+          icon: 'i-lucide-inbox',
+          activeOn: [
+            'settings_inbox_list',
+            'settings_inbox_show',
+            'settings_inbox_new',
+            'settings_inbox_finish',
+            'settings_inboxes_page_channel',
+            'settings_inboxes_add_agents',
+          ],
+          to: accountScopedRoute('settings_inbox_list'),
+        },
+        {
+          name: 'Settings Custom Attributes',
+          label: t('SIDEBAR.CUSTOM_ATTRIBUTES'),
+          icon: 'i-lucide-code',
+          to: accountScopedRoute('attributes_list'),
+        },
+        {
+          name: 'Settings Custom Roles',
+          label: t('SIDEBAR.CUSTOM_ROLES'),
+          icon: 'i-lucide-shield-plus',
+          to: accountScopedRoute('custom_roles_list'),
+        },
         ...(hasAdvancedAssignment.value
           ? [
               {
@@ -872,20 +969,6 @@ const menuItems = computed(() => {
             ]
           : []),
         {
-          name: 'Settings Inboxes',
-          label: t('SIDEBAR.INBOXES'),
-          icon: 'i-lucide-inbox',
-          activeOn: [
-            'settings_inbox_list',
-            'settings_inbox_show',
-            'settings_inbox_new',
-            'settings_inbox_finish',
-            'settings_inboxes_page_channel',
-            'settings_inboxes_add_agents',
-          ],
-          to: accountScopedRoute('settings_inbox_list'),
-        },
-        {
           name: 'Settings Templates',
           label: t('SIDEBAR.WHATSAPP_TEMPLATES'),
           icon: 'i-lucide-layout-template',
@@ -896,12 +979,6 @@ const menuItems = computed(() => {
           label: t('SIDEBAR.LABELS'),
           icon: 'i-lucide-tags',
           to: accountScopedRoute('labels_list'),
-        },
-        {
-          name: 'Settings Custom Attributes',
-          label: t('SIDEBAR.CUSTOM_ATTRIBUTES'),
-          icon: 'i-lucide-code',
-          to: accountScopedRoute('attributes_list'),
         },
         {
           name: 'Settings Automation',
@@ -950,12 +1027,6 @@ const menuItems = computed(() => {
           label: t('SIDEBAR.AUDIT_LOGS'),
           icon: 'i-lucide-briefcase',
           to: accountScopedRoute('auditlogs_list'),
-        },
-        {
-          name: 'Settings Custom Roles',
-          label: t('SIDEBAR.CUSTOM_ROLES'),
-          icon: 'i-lucide-shield-plus',
-          to: accountScopedRoute('custom_roles_list'),
         },
         {
           name: 'Settings Sla',
@@ -1043,7 +1114,7 @@ const menuItems = computed(() => {
         :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2'"
       >
         <div
-          v-if="hasCommandBarV2 && !isEffectivelyCollapsed"
+          v-if="!isEffectivelyCollapsed"
           class="flex items-center w-full min-w-0 h-7 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out"
         >
           <RouterLink
@@ -1066,21 +1137,6 @@ const menuItems = computed(() => {
             {{ searchShortcut }}
           </button>
         </div>
-        <RouterLink
-          v-else-if="!isEffectivelyCollapsed"
-          :to="{ name: 'search' }"
-          class="flex gap-2 items-center px-2 py-1 w-full min-w-0 h-7 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out"
-        >
-          <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-10" />
-          <span class="flex-grow min-w-0 truncate text-start text-n-slate-10">
-            {{ t('COMBOBOX.SEARCH_PLACEHOLDER') }}
-          </span>
-          <span
-            class="hidden tracking-wide pointer-events-none select-none text-n-slate-10"
-          >
-            {{ searchShortcut }}
-          </span>
-        </RouterLink>
         <RouterLink
           v-else
           :to="{ name: 'search' }"
@@ -1128,20 +1184,9 @@ const menuItems = computed(() => {
       <div
         class="pointer-events-none absolute inset-x-0 -top-[1.938rem] h-8 bg-gradient-to-t from-n-background to-transparent"
       />
-      <SidebarChangelogCard
-        v-if="
-          isOnChatwootCloud &&
-          !isACustomBrandedInstance &&
-          !isEffectivelyCollapsed
-        "
-      />
-      <SidebarChangelogButton
-        v-if="
-          isOnChatwootCloud &&
-          !isACustomBrandedInstance &&
-          isEffectivelyCollapsed
-        "
-      />
+      <SidebarTrialCard v-if="isOnChatwootCloud && !isEffectivelyCollapsed" />
+      <SidebarChangelogCard v-if="showChangelog && !isEffectivelyCollapsed" />
+      <SidebarChangelogButton v-if="showChangelog && isEffectivelyCollapsed" />
       <div
         class="px-1 py-1.5 flex-shrink-0 flex w-full z-50 gap-2 items-center border-t border-n-weak shadow-[0px_-2px_4px_0px_rgba(27,28,29,0.02)]"
         :class="isEffectivelyCollapsed ? 'justify-center' : 'justify-between'"
