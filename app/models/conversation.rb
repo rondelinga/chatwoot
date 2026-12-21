@@ -110,18 +110,15 @@ class Conversation < ApplicationRecord
     order(unread_messages_count_arel.desc).sort_on_last_activity_at('desc')
   }
   scope :unattended, -> { where(first_reply_created_at: nil).or(where.not(waiting_since: nil)) }
-  scope :auto_resolvable, -> { where(status: %i[open queued]) }
   scope :resolvable_not_waiting, lambda { |auto_resolve_after|
     return none if auto_resolve_after.to_i.zero?
 
-    threshold = Time.now.utc - auto_resolve_after.minutes
-    open.where('last_activity_at < ? AND waiting_since IS NULL', threshold)
-        .or(queued.where('last_activity_at < ?', threshold))
+    open.where('last_activity_at < ? AND waiting_since IS NULL', Time.now.utc - auto_resolve_after.minutes)
   }
   scope :resolvable_all, lambda { |auto_resolve_after|
     return none if auto_resolve_after.to_i.zero?
 
-    auto_resolvable.where('last_activity_at < ?', Time.now.utc - auto_resolve_after.minutes)
+    open.where('last_activity_at < ?', Time.now.utc - auto_resolve_after.minutes)
   }
   scope :resolvable_pending, lambda { |auto_resolve_pending_after|
     return none if auto_resolve_pending_after.to_i.zero?

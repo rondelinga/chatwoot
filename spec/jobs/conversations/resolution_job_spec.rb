@@ -32,6 +32,16 @@ RSpec.describe Conversations::ResolutionJob do
       described_class.perform_now(account: account)
       expect(conversation.reload.status).to eq('open')
     end
+
+    it 'does not resolve queued conversations even if time of inactivity is more than auto resolve duration' do
+      account.update(auto_resolve_after: 14_400, auto_resolve_ignore_waiting: true) # 10 days in minutes
+      conversation.update_columns( # rubocop:disable Rails/SkipsModelValidations
+        status: Conversation.statuses[:queued],
+        last_activity_at: 13.days.ago
+      )
+      described_class.perform_now(account: account)
+      expect(conversation.reload.status).to eq('queued')
+    end
   end
 
   context 'when auto_resolve_ignore_waiting is false' do
@@ -45,6 +55,16 @@ RSpec.describe Conversations::ResolutionJob do
 
       expect(waiting_conversation.reload.status).to eq('resolved')
       expect(non_waiting_conversation.reload.status).to eq('resolved')
+    end
+
+    it 'does not resolve queued conversations even if time of inactivity is more than auto resolve duration' do
+      account.update(auto_resolve_after: 14_400, auto_resolve_ignore_waiting: false) # 10 days in minutes
+      conversation.update_columns( # rubocop:disable Rails/SkipsModelValidations
+        status: Conversation.statuses[:queued],
+        last_activity_at: 13.days.ago
+      )
+      described_class.perform_now(account: account)
+      expect(conversation.reload.status).to eq('queued')
     end
   end
 
