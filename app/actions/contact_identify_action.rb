@@ -71,7 +71,7 @@ class ContactIdentifyAction
   def existing_phone_number_contact
     return if params[:phone_number].blank?
 
-    @existing_phone_number_contact ||= contacts_in_inbox.find_by(phone_number: params[:phone_number])
+    @existing_phone_number_contact ||= account.contacts.find_by(phone_number: params[:phone_number])
   end
 
   def merge_contacts?(existing_contact, key) # rubocop:disable Metrics/CyclomaticComplexity

@@ -104,6 +104,16 @@ describe ContactIdentifyAction do
         expect { contact.reload }.to raise_error(ActiveRecord::RecordNotFound)
       end
 
+      it 'merges the current contact to a phone_number contact that is only in another inbox' do
+        phone_contact = create(:contact, account: account, phone_number: '+919999888877')
+        create(:contact_inbox, contact: phone_contact, inbox: create(:inbox, account: account))
+
+        result = described_class.new(contact: contact, contact_inbox: contact_inbox, params: { phone_number: '+919999888877' }).perform
+
+        expect(result.id).to eq phone_contact.id
+        expect(contact_inbox.reload.contact_id).to eq phone_contact.id
+      end
+
       it 'will not merge the current contact to phone contact if identifier of phone contact is different' do
         existing_phone_number_contact = create(:contact, account: account, identifier: '1', phone_number: '+919999888877')
         create(:contact_inbox, contact: existing_phone_number_contact, inbox: inbox)
