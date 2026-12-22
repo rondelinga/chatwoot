@@ -22,6 +22,10 @@ module Mia::AgentAvailability::Config
     ENV['MIA_AGENT_AVAILABILITY_WEBHOOK_SECRET'].to_s.presence
   end
 
+  def waiting_inbox_ids
+    ENV['MIA_WAITING_MONITOR_INBOX_IDS'].to_s.split(',').filter_map { |id| Integer(id.strip, exception: false) }
+  end
+
   def account_id
     value = ENV['MIA_AGENT_AVAILABILITY_ACCOUNT_ID'].to_s.strip
     Integer(value, exception: false)

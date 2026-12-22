@@ -17,5 +17,6 @@ class Mia::AgentAvailability::DeliverJob < ApplicationJob
     return unless Mia::AgentAvailability::Config.enabled?
 
     Mia::AgentAvailability::Client.deliver(payload)
+    Mia::AgentAvailability::WaitingMonitor.deliver_after(payload) if payload['event'] == 'monitor.heartbeat'
   end
 end
