@@ -296,6 +296,17 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
         expect(original_conversation.messages.pluck(:content)).to contain_exactly('bsuid only', 'phone and bsuid')
       end
 
+      it 'saves the message on the existing contact when the phone number is known only from another inbox' do
+        contact = create(:contact, account: whatsapp_channel.account, phone_number: '+919745786257')
+        create(:contact_inbox, contact: contact, inbox: create(:inbox, account: whatsapp_channel.account))
+
+        described_class.new(inbox: whatsapp_channel.inbox, params: phone_with_bsuid_params).perform
+
+        message = whatsapp_channel.inbox.messages.find_by!(source_id: 'wamid.cloud-phone-bsuid-message')
+        expect(message).to have_attributes(content: 'phone and bsuid', sender: contact)
+        expect(whatsapp_channel.inbox.contact_inboxes.pluck(:contact_id).uniq).to eq([contact.id])
+      end
+
       it 'creates a contact and conversation when only BSUID is present' do
         bsuid_params = {
           phone_number: whatsapp_channel.phone_number,
@@ -839,16 +850,15 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
 
         expect do
           described_class.new(inbox: whatsapp_channel.inbox, params: echo_params, outgoing_echo: true).perform
-        end.to change(Contact, :count).by(1)
+        end.not_to change(Contact, :count)
 
         conversation = whatsapp_channel.inbox.conversations.last
-        expect(conversation.contact).not_to eq(existing_contact)
+        expect(conversation.contact).to eq(existing_contact)
         expect(conversation.messages.last.content).to eq('Reply from the WhatsApp app')
       end
 
       it 'prefers an existing contact stored with the raw phone number' do
         existing_contact = create(:contact, phone_number: '+554188887777', account: whatsapp_channel.account)
-        create(:contact_inbox, contact: existing_contact, inbox: whatsapp_channel.inbox)
 
         expect do
           described_class.new(inbox: whatsapp_channel.inbox, params: echo_params, outgoing_echo: true).perform
@@ -900,10 +910,10 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
 
         expect do
           described_class.new(inbox: whatsapp_channel.inbox, params: incoming_params).perform
-        end.to change(Contact, :count).by(1)
+        end.not_to change(Contact, :count)
 
-        expect(existing_contact.reload.name).to eq('+5541988887777')
-        expect(whatsapp_channel.inbox.conversations.last.contact).not_to eq(existing_contact)
+        expect(existing_contact.reload.name).to eq('Maria Silva')
+        expect(whatsapp_channel.inbox.conversations.last.contact).to eq(existing_contact)
       end
     end
 
