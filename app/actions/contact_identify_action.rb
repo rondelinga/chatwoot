@@ -28,6 +28,10 @@ class ContactIdentifyAction
     @account ||= @contact.account
   end
 
+  def contacts_in_inbox
+    @contacts_in_inbox ||= account.contacts.in_inbox(contact_inbox.inbox_id)
+  end
+
   def merge_if_existing_identified_contact
     return unless merge_contacts?(existing_identified_contact, :identifier)
 
@@ -55,13 +59,13 @@ class ContactIdentifyAction
   def existing_identified_contact
     return if params[:identifier].blank?
 
-    @existing_identified_contact ||= account.contacts.find_by(identifier: params[:identifier])
+    @existing_identified_contact ||= contacts_in_inbox.find_by(identifier: params[:identifier])
   end
 
   def existing_email_contact
     return if params[:email].blank?
 
-    @existing_email_contact ||= account.contacts.from_email(params[:email])
+    @existing_email_contact ||= contacts_in_inbox.from_email(params[:email])
   end
 
   def existing_phone_number_contact
@@ -70,8 +74,17 @@ class ContactIdentifyAction
     @existing_phone_number_contact ||= account.contacts.find_by(phone_number: params[:phone_number])
   end
 
-  def merge_contacts?(existing_contact, key)
+  def merge_contacts?(existing_contact, key) # rubocop:disable Metrics/CyclomaticComplexity
     return if existing_contact.blank?
+    return false if existing_contact.id == @contact.id
+
+    # A merge removes the contact of the session. Visitor input cannot remove a contact that has a verified value.
+    # The other contact keeps the value, so the request does not write it.
+    # The contact can change after each merge, so this asks the current one.
+    if @contact.any_attribute_verified?
+      @attributes_to_update.delete(key)
+      return false
+    end
 
     return true if params[:identifier].blank? && anonymous_widget_visitor_on_open_inbox?
 
@@ -109,8 +122,14 @@ class ContactIdentifyAction
     true
   end
 
+  # A visitor cannot change a verified value. The contact can be another one after a merge,
+  # so this reads the marks of the contact that is written.
+  def unverified_params
+    params.reject { |attribute, _value| @contact.attribute_verified?(attribute) }
+  end
+
   def update_contact
-    @contact.attributes = params.slice(*@attributes_to_update).reject do |_k, v|
+    @contact.attributes = unverified_params.slice(*@attributes_to_update).reject do |_k, v|
       v.blank?
     end.merge({ custom_attributes: custom_attributes, additional_attributes: additional_attributes })
     # blank identifier or email will throw unique index error

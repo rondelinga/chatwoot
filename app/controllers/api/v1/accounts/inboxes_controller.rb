@@ -7,8 +7,11 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
 
   include Api::V1::Accounts::Concerns::InboxHealthManagement
   include Api::V1::Accounts::Concerns::InboxSecretManagement
+  prepend InboxCsatConfig
   include Api::V1::Accounts::Concerns::BandwidthConfiguration
+  include Api::V1::Accounts::Concerns::InboxBrandedEmailLayout
   before_action :prepare_bandwidth_configuration, only: [:create, :update]
+  before_action :check_email_channel_connection, only: [:update]
 
   def index
     @inboxes = inbox_scope
@@ -115,8 +118,6 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
     channel_attributes = get_channel_attributes(@inbox.channel_type)
     return if permitted_params(channel_attributes)[:channel].blank?
 
-    validate_and_update_email_channel(channel_attributes) if @inbox.inbox_type == 'Email'
-
     reauthorize_and_update_channel(channel_attributes)
     update_channel_feature_flags
   end
@@ -125,10 +126,13 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
     permitted_params(get_channel_attributes(@inbox.channel_type))[:channel].present?
   end
 
-  def validate_and_update_email_channel(channel_attributes)
-    validate_email_channel(channel_attributes)
+  # Runs before the update, so a failed check stores nothing and no transaction stays open during the remote calls
+  def check_email_channel_connection
+    return unless @inbox.email? && channel_update_required?
+
+    validate_email_channel(get_channel_attributes(@inbox.channel_type))
   rescue StandardError => e
-    render json: { message: e }, status: :unprocessable_entity and return
+    render json: { message: e }, status: :unprocessable_entity
   end
 
   def reauthorize_and_update_channel(channel_attributes)
@@ -153,45 +157,23 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
         'values' => config.dig('survey_rules', 'values') || []
       },
       'button_text' => config['button_text'] || 'Please rate us',
-      'language' => config['language'] || 'en',
-      'response_window_days' => config.fetch('response_window_days', @inbox.csat_response_window_days)
+      'language' => config['language'] || 'en'
     }
-    formatted.merge({ 'template' => config['template'].presence }.compact)
+    format_template_config(config, formatted)
+    formatted
   end
 
-  def update_branded_email_layout
-    return true unless params.key?(:branded_email_layout)
-
-    branded_email_layout = normalized_branded_email_layout
-
-    unless Current.account.feature_enabled?(:branded_email_templates)
-      return true if branded_email_layout.blank?
-
-      render_could_not_create_error('Branded email templates feature is not enabled')
-      return false
-    end
-
-    unless @inbox.email?
-      return true if branded_email_layout.blank?
-
-      render_could_not_create_error('Branded email layout is only supported for email inboxes')
-      return false
-    end
-
-    @inbox.update_branded_email_layout!(branded_email_layout)
-    true
-  rescue ActiveRecord::RecordInvalid => e
-    render_could_not_create_error(e.record.errors.full_messages.join(', '))
-    false
+  def format_template_config(config, formatted)
+    formatted['template'] = config['template'] if config['template'].present?
   end
-
-  def normalized_branded_email_layout = params[:branded_email_layout] == 'null' ? nil : params[:branded_email_layout]
 
   def inbox_attributes
-    [:name, :avatar, :greeting_enabled, :greeting_message, :enable_email_collect, :csat_survey_enabled,
+    [:name, :public_name, :avatar, :greeting_enabled, :greeting_message, :enable_email_collect, :csat_survey_enabled,
      :enable_auto_assignment, :working_hours_enabled, :out_of_office_message, :timezone, :allow_messages_after_resolved,
      :lock_to_single_conversation, :portal_id, :sender_name_type, :business_name,
-     { csat_config: [:display_type, :message, :button_text, :language, :response_window_days,
+     :queue_notification_enabled, :resolution_notification_enabled,
+     { csat_config: [:display_type, :message, :message_enabled, :csat_on_resolve_enabled, :like_dislike_hint_message,
+                     :like_dislike_hint_enabled, :button_text, :language, :response_window_days,
                      { survey_rules: [:operator, { values: [] }],
                        template: [:name, :template_id, :friendly_name, :content_sid, :approval_sid, :created_at, :language, :status] }] }]
   end

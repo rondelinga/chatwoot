@@ -8,16 +8,19 @@ import {
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { useSessionVerification } from 'dashboard/composables/useSessionVerification';
 
 import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
 import ContactConversations from './ContactConversations.vue';
 import ConversationAction from './ConversationAction.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
+import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
 import ContactNotes from './contact/ContactNotes.vue';
 import ConversationInfo from './ConversationInfo.vue';
 import CustomAttributes from './customAttributes/CustomAttributes.vue';
 import SharedFiles from './SharedFiles.vue';
+import QueueAction from './QueueAction.vue';
 import Draggable from 'vuedraggable';
 import MacrosList from './Macros/List.vue';
 import ShopifyOrdersList from 'dashboard/components/widgets/conversation/ShopifyOrdersList.vue';
@@ -25,6 +28,7 @@ import SidebarActionsHeader from 'dashboard/components-next/SidebarActionsHeader
 import LinearIssuesList from 'dashboard/components/widgets/conversation/linear/IssuesList.vue';
 import LinearSetupCTA from 'dashboard/components/widgets/conversation/linear/LinearSetupCTA.vue';
 import StripeCustomer from 'dashboard/components/widgets/conversation/StripeCustomer.vue';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 
 const props = defineProps({
   conversationId: {
@@ -45,6 +49,17 @@ const {
   isOnExpandedLayout,
 } = useUISettings();
 
+const { isAdmin } = useAdmin();
+const currentUser = useMapGetter('getCurrentUser');
+const { currentAccount, isCloudFeatureEnabled } = useAccount();
+
+const isSuperAdmin = computed(() => currentUser.value?.type === 'SuperAdmin');
+const canManageQueue = computed(
+  () =>
+    (isAdmin.value || isSuperAdmin.value) &&
+    Boolean(currentAccount.value?.queue_enabled)
+);
+
 const dragging = ref(false);
 const conversationSidebarItems = ref([]);
 
@@ -56,8 +71,6 @@ const shopifyIntegration = useFunctionGetter(
 const isShopifyFeatureEnabled = computed(
   () => shopifyIntegration.value.enabled
 );
-
-const { isCloudFeatureEnabled } = useAccount();
 
 const isLinearFeatureEnabled = computed(() =>
   isCloudFeatureEnabled(FEATURE_FLAGS.LINEAR)
@@ -82,6 +95,7 @@ const stripeIntegration = useFunctionGetter(
   'stripe'
 );
 const currentChat = useMapGetter('getSelectedChat');
+const { isUnverifiedSession } = useSessionVerification(currentChat);
 const conversationId = computed(() => props.conversationId);
 const conversationMetadataGetter = useMapGetter(
   'conversationMetadata/getConversationMetadata'
@@ -150,7 +164,11 @@ onMounted(() => {
       :title="$t('CONVERSATION.SIDEBAR.CONTACT')"
       @close="closeContactPanel"
     />
-    <ContactInfo :contact="contact" :channel-type="channelType" />
+    <ContactInfo :contact="contact" :channel-type="channelType">
+      <template v-if="isUnverifiedSession" #verification>
+        <UnverifiedVisitorBadge align="end" />
+      </template>
+    </ContactInfo>
     <div class="px-2 pb-8 list-group">
       <Draggable
         :list="conversationSidebarItems"
@@ -178,6 +196,20 @@ onMounted(() => {
                 :conversation-id="conversationId"
                 :inbox-id="inboxId"
               />
+            </AccordionItem>
+          </div>
+          <div
+            v-else-if="element.name === 'queue_actions' && canManageQueue"
+            class="conversation--actions"
+          >
+            <AccordionItem
+              :title="$t('CONVERSATION_SIDEBAR.ACCORDION.QUEUE_ACTIONS')"
+              :is-open="isContactSidebarItemOpen('is_queue_actions_open')"
+              @toggle="
+                value => toggleSidebarUIState('is_queue_actions_open', value)
+              "
+            >
+              <QueueAction :conversation-id="conversationId" />
             </AccordionItem>
           </div>
           <div

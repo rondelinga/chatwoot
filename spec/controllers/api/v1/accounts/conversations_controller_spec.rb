@@ -36,6 +36,16 @@ RSpec.describe 'Conversations API', type: :request do
         expect(body[:data][:payload].first[:last_message_at]).to eq(message.reload.created_at.to_f)
       end
 
+      it 'lists the users participating in each conversation' do
+        create(:conversation_participant, conversation: conversation, account: account, user: agent)
+
+        get "/api/v1/accounts/#{account.id}/conversations", headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:success)
+        payload = response.parsed_body.dig('data', 'payload')
+        expect(payload.first.dig('meta', 'participant_ids')).to eq([agent.id])
+      end
+
       it 'sorts by latest public message with empty conversations last' do
         account.enable_features!(:last_message_sort)
         first = create(:message, conversation: conversation, account: account, created_at: 1.hour.ago)
@@ -56,11 +66,12 @@ RSpec.describe 'Conversations API', type: :request do
       end
 
       it 'lists a conversation whose assignee no longer exists as unassigned' do
+        administrator = create(:user, account: account, role: :administrator)
         assigned = create(:conversation, account: account, inbox: conversation.inbox, assignee: agent)
         conversation.update_column(:assignee_id, User.maximum(:id) + 1000) # rubocop:disable Rails/SkipsModelValidations
 
         get "/api/v1/accounts/#{account.id}/conversations",
-            headers: agent.create_new_auth_token,
+            headers: administrator.create_new_auth_token,
             params: { assignee_type: 'all' },
             as: :json
 

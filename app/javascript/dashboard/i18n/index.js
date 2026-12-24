@@ -1,3 +1,5 @@
+import { withForkTranslations } from './fork';
+
 // One line per dashboard locale enabled in config/initializers/languages.rb.
 // A locale enabled there but missing here renders in English until its line is added.
 const localeFiles = import.meta.glob(
@@ -56,4 +58,4 @@ Object.entries(localeFiles).forEach(([path, translations]) => {
   messages[locale] = { ...messages[locale], ...translations };
 });
 
-export default messages;
+export default withForkTranslations(messages);
