@@ -62,8 +62,8 @@ const selectedRoleId = ref(props.customRoleId || props.type);
 const activeChatLimitEnabled = ref(props.activeChatLimitEnabled);
 const activeChatLimitValue = ref(props.activeChatLimit);
 const agentCredentials = ref({ email: props.email });
-const selectedInboxes = ref([]);
-const selectedTeams = ref([]);
+const selectedInboxes = ref();
+const selectedTeams = ref();
 
 const rules = computed(() => ({
   agentName: { required, minLength: minLength(1) },
@@ -142,8 +142,8 @@ const editAgent = async () => {
     const payload = {
       id: props.id,
       availability: agentAvailability.value,
-      inbox_ids: selectedInboxes.value.map(i => i.id),
-      team_ids: selectedTeams.value.map(team => team.id),
+      inbox_ids: selectedInboxes.value?.map(i => i.id),
+      team_ids: selectedTeams.value?.map(team => team.id),
       active_chat_limit_enabled: activeChatLimitEnabled.value,
       active_chat_limit: activeChatLimitEnabled.value
         ? activeChatLimitValue.value

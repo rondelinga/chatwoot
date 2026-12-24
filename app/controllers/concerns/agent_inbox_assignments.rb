@@ -30,9 +30,10 @@ module AgentInboxAssignments
     end
 
     def update
+      previous_inbox_ids = account_inbox_memberships.pluck(:inbox_id)
       super
       update_teams if agent_params[:team_ids]
-      update_inboxes if agent_params[:inbox_ids]
+      update_inboxes(previous_inbox_ids) if agent_params[:inbox_ids]
     end
 
     private
@@ -47,13 +48,15 @@ module AgentInboxAssignments
       ids.each { |team_id| @agent.team_members.find_or_create_by(team_id: team_id) }
     end
 
-    def update_inboxes
-      selected_ids = Current.account.inboxes.where(id: Array(agent_params[:inbox_ids])).ids
-      account_inbox_ids = Current.account.inboxes.select(:id)
-      current_ids = @agent.inbox_members.where(inbox_id: account_inbox_ids).pluck(:inbox_id)
-      manual_ids = @agent.inbox_members.manual.where(inbox_id: account_inbox_ids).pluck(:inbox_id)
+    def account_inbox_memberships
+      @agent.inbox_members.where(inbox_id: Current.account.inboxes.select(:id))
+    end
 
-      add_manual_inbox_memberships(selected_ids - current_ids)
+    def update_inboxes(previous_inbox_ids)
+      selected_ids = Current.account.inboxes.where(id: Array(agent_params[:inbox_ids])).ids
+      manual_ids = account_inbox_memberships.manual.pluck(:inbox_id)
+
+      add_manual_inbox_memberships(selected_ids - previous_inbox_ids)
       remove_manual_inbox_memberships(manual_ids - selected_ids)
     end
 
