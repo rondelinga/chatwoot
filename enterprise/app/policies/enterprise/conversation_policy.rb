@@ -11,6 +11,10 @@ module Enterprise::ConversationPolicy
     permits_participating?(permissions)
   end
 
+  def destroy?
+    super && !custom_role_permissions?
+  end
+
   private
 
   def manage_all_conversations?(permissions)
