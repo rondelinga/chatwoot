@@ -102,3 +102,8 @@ mia_agent_availability_heartbeat_job:
   cron: '* * * * *'
   class: 'Mia::AgentAvailability::HeartbeatJob'
   queue: scheduled_jobs
+
+busy_to_offline_reset_job:
+  cron: '* * * * *'
+  class: 'BusyToOfflineResetJob'
+  queue: scheduled_jobs

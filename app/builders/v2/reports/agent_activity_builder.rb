@@ -81,7 +81,7 @@ class V2::Reports::AgentActivityBuilder
            .order(:started_at)
 
     logs.map do |log|
-      log.ended_at = [Time.zone.now, period_end].min if log.ended_at.nil?
+      log.ended_at = [log.counted_until, period_end].min if log.ended_at.nil?
       log
     end
   end
@@ -92,6 +92,7 @@ class V2::Reports::AgentActivityBuilder
     logs.each do |log|
       start_time = [log.started_at, period_start].max
       end_time = [log.ended_at || Time.zone.now, period_end].min
+      next if end_time < start_time
 
       timeline << {
         status: log.status,

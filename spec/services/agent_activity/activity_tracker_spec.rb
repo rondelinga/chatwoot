@@ -19,6 +19,7 @@ RSpec.describe AgentActivity::ActivityTracker do
     end
 
     it 'closes previous log and creates new one when status changes' do
+      OnlineStatusTracker.update_presence(account.id, 'User', user.id)
       OnlineStatusTracker.set_status(account.id, user.id, 'online')
       first_log = AgentActivityLog.last
 

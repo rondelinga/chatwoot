@@ -24,6 +24,14 @@ class AgentActivity::ActivityTracker
     end
   end
 
+  # Called when an agent opens the app after being away, before the new presence is stored
+  def self.track_return(account_id, user_id, status)
+    AgentActivityLog.close_open_logs(account_id, user_id, Time.zone.now)
+    return if status == 'offline'
+
+    AgentActivityLog.create!(account_id: account_id, user_id: user_id, status: status, started_at: Time.zone.now)
+  end
+
   def self.close_all_for_user(account_id, user_id)
     Rails.logger.info("[AgentActivity] close_all_for_user account_id=#{account_id} user_id=#{user_id}")
     AgentActivityLog.close_open_logs(account_id, user_id, Time.zone.now)
