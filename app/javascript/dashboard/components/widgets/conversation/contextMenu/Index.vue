@@ -1,7 +1,7 @@
 <script>
 import { mapGetters } from 'vuex';
 import { useMutedConversations } from 'dashboard/composables/useMutedConversations';
-import { useAdmin } from 'dashboard/composables/useAdmin';
+import { useFullAdmin as useAdmin } from 'dashboard/composables/useFullAdmin';
 import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import {
