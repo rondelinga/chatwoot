@@ -75,6 +75,7 @@ import { createTypingIndicator } from '@chatwoot/utils';
 import { checkFileSizeLimit } from 'shared/helpers/FileHelper';
 import { uploadFile } from 'dashboard/helper/uploadHelper';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { pastePlainTextInEditor } from 'dashboard/helper/plainTextPaste';
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -903,6 +904,7 @@ function createEditorView() {
       },
       paste: (view, event) => {
         if (props.disabled) return;
+        pastePlainTextInEditor(view, event);
         const { files } = event.clipboardData;
         if (!files.length) return;
         event.preventDefault();
