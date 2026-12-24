@@ -36,6 +36,21 @@ RSpec.describe 'Agents inbox assignments API', type: :request do
       expect(member.manual).to be(false)
     end
 
+    it 'drops the inboxes of a removed team even though the form still lists them' do
+      inbox = create(:inbox, account: account)
+      team = create(:team, account: account)
+      InboxTeam.create!(inbox: inbox, team: team)
+      create(:team_member, team: team, user: other_agent)
+
+      put "/api/v1/accounts/#{account.id}/agents/#{other_agent.id}",
+          params: { team_ids: [], inbox_ids: [inbox.id] },
+          headers: admin.create_new_auth_token,
+          as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(inbox.inbox_members.where(user_id: other_agent.id)).to be_empty
+    end
+
     it 'removes a manual inbox membership omitted from inbox_ids' do
       inbox = create(:inbox, account: account)
       create(:inbox_member, :manual, inbox: inbox, user: other_agent)
