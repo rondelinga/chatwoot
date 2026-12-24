@@ -25,6 +25,8 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class AgentActivityLog < ApplicationRecord
+  ABSENCE_LIMIT = 5.minutes
+
   belongs_to :account
   belongs_to :user
 
@@ -43,8 +45,22 @@ class AgentActivityLog < ApplicationRecord
     where(account_id: account_id, user_id: user_id, ended_at: nil)
       .find_each do |log|
         Rails.logger.debug { "[AgentActivity] close_open_log log_id=#{log.id} status=#{log.status}" }
-        log.update!(ended_at: ended_at)
+        log.update!(ended_at: [ended_at, log.counted_until].min)
       end
+  end
+
+  def self.busy_since(account_id, user_id)
+    logs = where(account_id: account_id, user_id: user_id)
+    last_other_status_at = logs.where.not(status: 'busy').maximum(:started_at)
+    logs.where(status: 'busy', started_at: last_other_status_at..).minimum(:started_at)
+  end
+
+  def counted_until
+    now = Time.zone.now
+    last_seen_at = OnlineStatusTracker.last_seen_at(account_id, user_id)
+    return now if last_seen_at.present? && last_seen_at > now - ABSENCE_LIMIT
+
+    [started_at, last_seen_at].compact.max
   end
 
   def active?
