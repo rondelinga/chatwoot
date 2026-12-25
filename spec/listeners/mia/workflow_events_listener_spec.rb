@@ -49,4 +49,11 @@ RSpec.describe Mia::WorkflowEventsListener do
     expect(Mia::WorkflowEvents::Emitter).not_to receive(:conversation_assignee_changed)
     listener.assignee_changed(event)
   end
+
+  it 'forwards message.created' do
+    message = create(:message, account: account, inbox: inbox, conversation: conversation)
+    event = Events::Base.new('message.created', timestamp, message: message)
+    expect(Mia::WorkflowEvents::MessageEmitter).to receive(:message_created).with(message)
+    listener.message_created(event)
+  end
 end
