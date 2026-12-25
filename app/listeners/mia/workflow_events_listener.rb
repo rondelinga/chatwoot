@@ -24,6 +24,13 @@ class Mia::WorkflowEventsListener < BaseListener
     log_error('assignee_changed', e)
   end
 
+  def message_created(event)
+    message, = extract_message_and_account(event)
+    Mia::WorkflowEvents::MessageEmitter.message_created(message)
+  rescue StandardError => e
+    log_error('message_created', e)
+  end
+
   private
 
   def human_assignee_changed?(event)
