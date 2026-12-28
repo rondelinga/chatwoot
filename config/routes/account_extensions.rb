@@ -23,3 +23,8 @@ resource :inbox_teams, only: [:show, :update]
 resources :labels, only: [] do
   resource :pin, only: [:create, :destroy], controller: 'pinned_labels'
 end
+
+resources :canned_responses, only: [] do
+  resource :favorite, only: [:create, :destroy], controller: 'canned_response_favorites'
+end
+resource :canned_response_favorites, only: [:show]

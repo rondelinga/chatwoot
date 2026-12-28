@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_16_121347) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_26_144611) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -444,6 +444,17 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_16_121347) do
     t.index ["campaign_type"], name: "index_campaigns_on_campaign_type"
     t.index ["inbox_id"], name: "index_campaigns_on_inbox_id"
     t.index ["scheduled_at"], name: "index_campaigns_on_scheduled_at"
+  end
+
+  create_table "canned_response_favorites", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "canned_response_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_canned_response_favorites_on_account_id"
+    t.index ["canned_response_id"], name: "index_canned_response_favorites_on_canned_response_id"
+    t.index ["user_id", "canned_response_id"], name: "index_canned_response_favorites_on_user_and_response", unique: true
   end
 
   create_table "canned_response_scopes", force: :cascade do |t|
@@ -2103,6 +2114,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_16_121347) do
   add_foreign_key "campaign_recipients", "campaigns", on_delete: :cascade
   add_foreign_key "campaign_recipients", "contacts", on_delete: :cascade
   add_foreign_key "campaign_recipients", "inboxes", on_delete: :cascade
+  add_foreign_key "canned_response_favorites", "canned_responses"
+  add_foreign_key "canned_response_favorites", "users"
   add_foreign_key "canned_response_scopes", "canned_responses"
   add_foreign_key "conversation_monitor_daily_usages", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "accounts", on_delete: :cascade

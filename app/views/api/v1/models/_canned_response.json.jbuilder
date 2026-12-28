@@ -11,6 +11,7 @@ json.canned_response_scopes canned_response.canned_response_scopes do |scope|
 end
 json.created_at canned_response.created_at
 json.updated_at canned_response.updated_at
+json.favorited_at favorited_at_by_response_id[canned_response.id]
 json.files canned_response.files do |file|
   json.signed_id file.signed_id
   json.filename file.filename.to_s

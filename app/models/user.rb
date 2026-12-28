@@ -118,6 +118,7 @@ class User < ApplicationRecord
   has_many :articles, foreign_key: 'author_id', dependent: :nullify, inverse_of: :author
   has_many :user_pinned_labels, dependent: :destroy_async
   has_many :pinned_labels, through: :user_pinned_labels, source: :label
+  has_many :canned_response_favorites, dependent: :delete_all
 
   # rubocop:disable Rails/HasManyOrHasOneDependent
   # we are handling this in `remove_macros` callback

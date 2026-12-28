@@ -915,6 +915,9 @@ export default {
     toggleCannedMenu(value) {
       this.showCannedMenu = value;
     },
+    openCannedResponses() {
+      this.messageEditor?.openCannedResponses();
+    },
     toggleVariablesMenu(value) {
       this.showVariablesMenu = value;
     },
@@ -1741,6 +1744,7 @@ export default {
         :message="message"
         :portal-slug="connectedPortalSlug"
         :new-conversation-modal-active="newConversationModalActive"
+        @open-canned-responses="openCannedResponses"
         @select-whatsapp-template="openWhatsappTemplateModal"
         @select-content-template="openContentTemplateModal"
         @toggle-insert-article="toggleInsertArticle"

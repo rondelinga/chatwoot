@@ -22,6 +22,15 @@
           "INBOX": "Inbox"
         }
       }
+    },
+    "PICKER": {
+      "OPEN": "Canned responses",
+      "FAVORITES": "Favorites",
+      "FAVORITES_HINT": "Click the star to pin a canned response to the top",
+      "ADD_FAVORITE": "Add to favorites",
+      "REMOVE_FAVORITE": "Remove from favorites",
+      "FAVORITE_LIMIT": "Favorites limit reached ({limit})",
+      "FAVORITE_ERROR": "Could not update favorites. Please try again."
     }
   }
 }

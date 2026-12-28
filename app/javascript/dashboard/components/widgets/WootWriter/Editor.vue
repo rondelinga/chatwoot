@@ -25,6 +25,7 @@ import { useCaptain } from 'dashboard/composables/useCaptain';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useTrack } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { useCannedResponsesButton } from 'dashboard/composables/useCannedResponsesButton';
 import { useAlert } from 'dashboard/composables';
 import { vOnClickOutside } from '@vueuse/components';
 
@@ -840,8 +841,24 @@ function insertSpecialContent(type, content) {
   useTrack(event_map[type]);
 }
 
+const {
+  openCannedResponses,
+  onRemoveTrigger: onCannedRemoveTrigger,
+  selectCannedResponse,
+} = useCannedResponsesButton({
+  getEditorView: () => editorView,
+  matchTrigger: triggerBeforeCaret('/', 0),
+  range,
+  searchKey: cannedSearchKey,
+  showMenu: showCannedMenu,
+  dismiss: dismissCannedResponses,
+  removeTrigger: removeSuggestionTrigger,
+  insertCannedResponse: content =>
+    insertSpecialContent('cannedResponse', content),
+});
+
 function onSelectCannedResponse(content, files) {
-  insertSpecialContent('cannedResponse', content);
+  selectCannedResponse(content);
   emit('attachCannedFiles', { content, files });
 }
 
@@ -1008,7 +1025,7 @@ onMounted(() => {
   }
 });
 
-defineExpose({ focusEditorInputField });
+defineExpose({ focusEditorInputField, openCannedResponses });
 
 // BUS Event to insert text or markdown into the editor at the
 // current cursor position.
@@ -1043,7 +1060,7 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
       :variables="variables"
       :schema="editorSchema"
       @close="dismissCannedResponses"
-      @remove-trigger="removeSuggestionTrigger"
+      @remove-trigger="onCannedRemoveTrigger"
       @replace="onSelectCannedResponse"
     />
     <VariableList

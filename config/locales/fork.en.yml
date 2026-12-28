@@ -8,6 +8,8 @@ en:
       agent_went_offline: The conversation was unassigned from %{agent_name} because they went offline
   errors:
     session_device_changed: You were signed out because this session was opened on another device. Please sign in again.
+    canned_response_favorites:
+      limit_reached: You can favorite up to %{limit} canned responses.
     notification_sounds:
       missing: Please choose an audio file
       invalid_type: File type is not supported. Use MP3, WAV, or OGG
