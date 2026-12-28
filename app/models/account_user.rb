@@ -30,6 +30,7 @@
 
 class AccountUser < ApplicationRecord
   include AvailabilityStatusable
+  include AccountUserCannedResponseFavorites
 
   belongs_to :account
   belongs_to :user

@@ -1,4 +1,6 @@
 class Api::V1::Accounts::CannedResponsesController < Api::V1::Accounts::BaseController
+  include CannedResponseFavoritedAt
+
   before_action :fetch_canned_response, only: [:update, :destroy]
   before_action :validate_files, only: [:create, :update]
 

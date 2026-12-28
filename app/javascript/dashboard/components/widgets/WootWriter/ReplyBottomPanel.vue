@@ -125,6 +125,7 @@ export default {
     },
   },
   emits: [
+    'openCannedResponses',
     'toggleInsertArticle',
     'selectWhatsappTemplate',
     'selectContentTemplate',
@@ -173,6 +174,15 @@ export default {
       return {
         'is-note-mode': this.isNote,
       };
+    },
+    // Matches the '/' picker, which is not offered in private notes
+    showCannedResponsesButton() {
+      if (this.isEditorDisabled || this.isOnPrivateNote) return false;
+      if (this.isRecordingAudio) return false;
+      return this.isFeatureEnabledonAccount(
+        this.accountId,
+        FEATURE_FLAGS.CANNED_RESPONSES
+      );
     },
     showAttachButton() {
       if (this.isEditorDisabled) return false;
@@ -279,6 +289,15 @@ export default {
         faded
         sm
         @click="toggleEmojiPicker"
+      />
+      <NextButton
+        v-if="showCannedResponsesButton"
+        v-tooltip.top-end="$t('CANNED_MGMT.PICKER.OPEN')"
+        icon="i-ph-chat-teardrop-text"
+        slate
+        faded
+        sm
+        @click="$emit('openCannedResponses')"
       />
       <FileUpload
         v-if="showAttachButton"

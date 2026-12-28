@@ -28,6 +28,7 @@ class CannedResponse < ApplicationRecord
 
   belongs_to :account
   belongs_to :created_by, class_name: 'User', optional: true
+  has_many :canned_response_favorites, dependent: :delete_all
   has_many_attached :files
 
   enum :visibility, { shared: 0, personal: 1 }, validate: true
