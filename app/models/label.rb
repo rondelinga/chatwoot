@@ -21,6 +21,7 @@ class Label < ApplicationRecord
   include AccountCacheRevalidator
 
   belongs_to :account
+  has_many :user_pinned_labels, dependent: :delete_all
 
   validates :title,
             presence: { message: I18n.t('errors.validations.presence') },
