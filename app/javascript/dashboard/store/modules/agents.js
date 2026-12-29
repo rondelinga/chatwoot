@@ -47,8 +47,10 @@ export const actions = {
       const response = await AgentAPI.get();
       commit(types.default.SET_AGENT_FETCHING_STATUS, false);
       commit(types.default.SET_AGENTS, response.data);
-    } catch (error) {
+      return true;
+    } catch {
       commit(types.default.SET_AGENT_FETCHING_STATUS, false);
+      return false;
     }
   },
   create: async ({ commit }, agentInfo) => {
@@ -70,7 +72,7 @@ export const actions = {
       commit(types.default.SET_AGENT_UPDATING_STATUS, false);
     } catch (error) {
       commit(types.default.SET_AGENT_UPDATING_STATUS, false);
-      throw new Error(error);
+      throw error;
     }
   },
   updateSingleAgentPresence: ({ commit }, { id, availabilityStatus }) => {
@@ -92,6 +94,14 @@ export const actions = {
       commit(types.default.SET_AGENT_DELETING_STATUS, false);
       throw new Error(error);
     }
+  },
+  getTeams: async (_, agentId) => {
+    const response = await AgentAPI.getTeams(agentId);
+    return response.data.teams;
+  },
+  getInboxes: async (_, agentId) => {
+    const response = await AgentAPI.getInboxes(agentId);
+    return response.data.inboxes;
   },
 };
 

@@ -32,7 +32,38 @@ RSpec.describe 'Canned Responses API', type: :request do
             as: :json
 
         expect(response).to have_http_status(:success)
-        expect(response.parsed_body).to eq(account.canned_responses.as_json.map { |canned_response| canned_response.merge('files' => []) })
+        expect(response.parsed_body.pluck('id', 'visibility')).to eq(
+          account.canned_responses.map { |canned_response| [canned_response.id, 'shared'] }
+        )
+      end
+
+      it 'returns the shared canned responses and the personal ones assigned to the user' do
+        shared_response = account.canned_responses.first
+        own_response = create(:canned_response, account: account, visibility: :personal, created_by: agent)
+        create(:canned_response_scope, canned_response: own_response, user_ids: [agent.id])
+        create(:canned_response, account: account, visibility: :personal, created_by: create(:user, account: account, role: :agent))
+
+        get "/api/v1/accounts/#{account.id}/canned_responses",
+            headers: agent.create_new_auth_token,
+            as: :json
+
+        expect(response).to conform_schema(200)
+        expect(response.parsed_body.pluck('id', 'visibility')).to contain_exactly([shared_response.id, 'shared'], [own_response.id, 'personal'])
+      end
+
+      it 'keeps the personal canned responses of other users out of a search' do
+        shared_response = account.canned_responses.first
+        own_response = create(:canned_response, account: account, short_code: 'thanks-mine', visibility: :personal, created_by: agent)
+        create(:canned_response_scope, canned_response: own_response, user_ids: [agent.id])
+        create(:canned_response, account: account, short_code: 'thanks-theirs', visibility: :personal,
+                                 created_by: create(:user, account: account, role: :agent))
+
+        get "/api/v1/accounts/#{account.id}/canned_responses",
+            params: { search: 'thanks' },
+            headers: agent.create_new_auth_token,
+            as: :json
+
+        expect(response.parsed_body.pluck('id')).to eq([own_response.id, shared_response.id])
       end
 
       it 'returns the files attached to a canned response' do
@@ -61,15 +92,13 @@ RSpec.describe 'Canned Responses API', type: :request do
         cr2 = create(:canned_response, account: account, content: 'Thanks for reaching out', short_code: 'content-with-thanks')
         cr3 = create(:canned_response, account: account, content: 'Thanks for reaching out', short_code: 'Thanks')
 
-        params = { search: 'thanks' }
-
         get "/api/v1/accounts/#{account.id}/canned_responses",
-            params: params,
+            params: { search: 'thanks' },
             headers: agent.create_new_auth_token,
             as: :json
 
         expect(response).to have_http_status(:success)
-        expect(response.parsed_body.pluck('id')).to eq([cr3, cr2, cr1].map(&:id))
+        expect(response.parsed_body.pluck('id')).to eq([cr3.id, cr2.id, cr1.id])
       end
 
       it 'ignores null bytes in the search string' do
@@ -108,6 +137,28 @@ RSpec.describe 'Canned Responses API', type: :request do
 
         expect(response).to have_http_status(:success)
         expect(account.canned_responses.count).to eq(2)
+        expect(account.canned_responses.find_by(short_code: 'short')).to have_attributes(visibility: 'shared', created_by: agent)
+      end
+
+      it 'creates a personal canned response for the user' do
+        post "/api/v1/accounts/#{account.id}/canned_responses",
+             params: { short_code: 'short', content: 'content', visibility: 'personal' },
+             headers: agent.create_new_auth_token,
+             as: :json
+
+        expect(response).to conform_schema(200)
+        expect(response.parsed_body['visibility']).to eq('personal')
+        expect(account.canned_responses.find_by(short_code: 'short')).to have_attributes(visibility: 'personal', created_by: agent)
+      end
+
+      it 'does not create the canned response with an unknown visibility' do
+        post "/api/v1/accounts/#{account.id}/canned_responses",
+             params: { short_code: 'short', content: 'content', visibility: 'team' },
+             headers: agent.create_new_auth_token,
+             as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(account.canned_responses.count).to eq(1)
       end
 
       it 'attaches the uploaded files to the canned response' do
@@ -261,6 +312,29 @@ RSpec.describe 'Canned Responses API', type: :request do
         expect(canned_response.reload.short_code).to eq('B')
       end
 
+      it 'assigns a shared canned response made personal to the agent who changed it' do
+        patch "/api/v1/accounts/#{account.id}/canned_responses/#{canned_response.id}",
+              params: { visibility: 'personal' },
+              headers: agent.create_new_auth_token,
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(canned_response.reload.visibility).to eq('personal')
+        expect(canned_response.canned_response_scopes.pluck(:user_ids)).to eq([[agent.id]])
+      end
+
+      it 'shares a personal canned response of the user with the account' do
+        own_response = create(:canned_response, account: account, visibility: :personal, created_by: agent)
+
+        patch "/api/v1/accounts/#{account.id}/canned_responses/#{own_response.id}",
+              params: { visibility: 'shared' },
+              headers: agent.create_new_auth_token,
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(own_response.reload).to have_attributes(visibility: 'shared', created_by: agent)
+      end
+
       context 'when the canned response has a file' do
         let(:new_blob) do
           ActiveStorage::Blob.create_and_upload!(
@@ -325,7 +399,7 @@ RSpec.describe 'Canned Responses API', type: :request do
                as: :json
 
         expect(response).to have_http_status(:success)
-        expect(CannedResponse.count).to eq(0)
+        expect(account.canned_responses.count).to eq(0)
       end
     end
   end

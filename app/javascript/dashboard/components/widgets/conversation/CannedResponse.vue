@@ -1,10 +1,15 @@
 <script setup>
-import { computed, inject, ref, onMounted } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { picoSearch } from '@chatwoot/pico-search';
 import { getFileInfo } from '@chatwoot/utils';
+import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import { getCannedAttachments } from 'dashboard/helper/cannedResponseHelper';
+import { useCannedResponseFavorites } from 'dashboard/composables/useCannedResponseFavorites';
+import {
+  VISIBILITY,
+  getCannedAttachments,
+} from 'dashboard/helper/cannedResponseHelper';
 import {
   resolveVariablesInMessage,
   stripUnsupportedFormatting,
@@ -14,6 +19,7 @@ import { escapeHtml } from 'shared/helpers/HTMLSanitizer';
 import FileIcon from 'dashboard/components-next/icon/FileIcon.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
+import CannedResponseFavoriteButton from './CannedResponseFavoriteButton.vue';
 
 const props = defineProps({
   caretPosition: {
@@ -47,6 +53,7 @@ const { getPlainText, formatMessage, normalizeForSearch, highlightContent } =
   useMessageFormatter();
 
 const cannedResponses = useMapGetter('getCannedResponses');
+const currentChat = useMapGetter('getSelectedChat');
 const uiFlags = useMapGetter('getUIFlags');
 // The trigger can already be followed by text, from a draft or a caret moved back onto it
 const searchQuery = ref(props.searchKey);
@@ -95,22 +102,25 @@ const getPreviewFiles = response => {
 
 // Raw content, so the open conversation's contact never changes the results
 const records = computed(() =>
-  cannedResponses.value.map(({ id, short_code: shortCode, content, files }) => {
-    const plainText = getPlainText(content)
-      .normalize('NFC')
-      .replace(/\s+/g, ' ')
-      .trim();
-    return {
-      id,
-      content,
-      files,
-      previewFiles: getPreviewFiles({ content, files }),
-      shortCode,
-      plainText,
-      searchShortCode: normalizeForSearch(shortCode),
-      searchText: normalizeForSearch(plainText),
-    };
-  })
+  cannedResponses.value.map(
+    ({ id, short_code: shortCode, content, files, visibility }) => {
+      const plainText = getPlainText(content)
+        .normalize('NFC')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return {
+        id,
+        content,
+        files,
+        isPersonal: visibility === VISIBILITY.PERSONAL,
+        previewFiles: getPreviewFiles({ content, files }),
+        shortCode,
+        plainText,
+        searchShortCode: normalizeForSearch(shortCode),
+        searchText: normalizeForSearch(plainText),
+      };
+    }
+  )
 );
 
 const filteredRecords = computed(() => {
@@ -122,12 +132,43 @@ const filteredRecords = computed(() => {
   ]);
 });
 
+const groupedRecords = computed(() => [
+  ...filteredRecords.value.filter(record => record.isPersonal),
+  ...filteredRecords.value.filter(record => !record.isPersonal),
+]);
+
+const {
+  orderFavoritesFirst,
+  favoriteFieldsFor,
+  hasFavorites,
+  limit,
+  isLimitReached,
+  isBusy,
+  toggleFavorite,
+} = useCannedResponseFavorites();
+
+const orderedRecords = computed(() =>
+  orderFavoritesFirst(groupedRecords.value)
+);
+
+const exactMatchIndex = computed(() => {
+  const term = normalizedTerm.value.toLowerCase();
+  const index = orderedRecords.value.findIndex(
+    record => record.searchShortCode.toLowerCase() === term
+  );
+  return Math.max(index, 0);
+});
+
 const items = computed(() =>
-  filteredRecords.value.map(record => ({
+  orderedRecords.value.map(record => ({
     id: record.id,
     content: record.content,
     files: record.files,
     previewFiles: record.previewFiles,
+    group: record.isPersonal
+      ? t('CANNED_MGMT.TABS.PERSONAL')
+      : t('CANNED_MGMT.TABS.SHARED'),
+    ...favoriteFieldsFor(record),
     label: `/${record.shortCode}`,
     title: highlightMatches(`/${record.shortCode}`),
     subtitle: highlightMatches(buildSnippet(record.plainText)),
@@ -136,7 +177,35 @@ const items = computed(() =>
 
 const onSelect = item => emit('replace', item.content, item.files);
 
-onMounted(() => store.dispatch('getCannedResponse'));
+// A star moves its row, and the picker then selects its default index again. Keeping the
+// starred row's index holds the list where it was; a new search goes back to the best match.
+const indexKeptAfterToggle = ref(null);
+const defaultSelectedIndex = computed(
+  () => indexKeptAfterToggle.value ?? exactMatchIndex.value
+);
+
+watch(searchTerm, () => {
+  indexKeptAfterToggle.value = null;
+});
+
+const onToggleFavorite = async item => {
+  indexKeptAfterToggle.value = items.value.findIndex(
+    ({ id }) => id === item.id
+  );
+  try {
+    await toggleFavorite(item.id);
+  } catch (error) {
+    useAlert(error.message || t('CANNED_MGMT.PICKER.FAVORITE_ERROR'));
+  }
+};
+
+watch(
+  () => currentChat.value?.inbox_id,
+  inboxId => {
+    store.dispatch('getCannedResponse', { inboxId });
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -144,6 +213,7 @@ onMounted(() => store.dispatch('getCannedResponse'));
     v-model:search="searchQuery"
     :caret-position="caretPosition"
     :items="items"
+    :default-selected-index="defaultSelectedIndex"
     :search-placeholder="t('COMBOBOX.SEARCH_PLACEHOLDER')"
     :is-loading="uiFlags.fetchingList"
     :empty-label="
@@ -155,11 +225,24 @@ onMounted(() => store.dispatch('getCannedResponse'));
     @close="emit('close')"
     @remove-trigger="emit('removeTrigger')"
   >
+    <template v-if="records.length && !hasFavorites && !searchTerm" #filters>
+      <p class="px-2 m-0 text-xs text-n-slate-10">
+        {{ t('CANNED_MGMT.PICKER.FAVORITES_HINT') }}
+      </p>
+    </template>
     <template #trailing="{ item }">
       <Icon
         v-if="item.previewFiles.some(file => !file.isBlocked)"
         icon="i-lucide-paperclip"
         class="flex-shrink-0 size-3.5 ms-auto text-n-slate-10"
+      />
+      <CannedResponseFavoriteButton
+        :class="{ 'ms-auto': !item.previewFiles.some(file => !file.isBlocked) }"
+        :is-favorite="item.isFavorite"
+        :is-limit-reached="isLimitReached"
+        :is-busy="isBusy"
+        :limit="limit"
+        @toggle="onToggleFavorite(item)"
       />
     </template>
     <template #preview="{ item, isStacked }">

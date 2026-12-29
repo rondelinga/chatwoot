@@ -1,7 +1,8 @@
 <script setup>
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import Message from './Message.vue';
 import CampaignMessage from './CampaignMessage.vue';
+import UnverifiedLinkPrompt from 'dashboard/components-next/Conversation/UnverifiedLinkPrompt.vue';
 import { MESSAGE_TYPES } from './constants.js';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { useMapGetter } from 'dashboard/composables/store.js';
@@ -57,6 +58,8 @@ const allMessages = computed(() => {
 });
 
 const currentChat = useMapGetter('getSelectedChat');
+
+const unverifiedLinkPrompt = ref(null);
 
 const timeline = computed(() => {
   const messages = allMessages.value.map(message => ({
@@ -116,6 +119,19 @@ const fetchReplyMessage = async (messageId, conversationId) => {
   }
 };
 
+const findNextMessageForGrouping = startIndex => {
+  for (let i = startIndex + 1; i < timeline.value.length; i += 1) {
+    const entry = timeline.value[i];
+    if (entry.recipient) return null;
+
+    if (entry.message.messageType !== MESSAGE_TYPES.ACTIVITY) {
+      return entry.message;
+    }
+  }
+
+  return null;
+};
+
 /**
  * Determines if a message should be grouped with the next message
  * @param {Object} current - Current message
@@ -123,6 +139,7 @@ const fetchReplyMessage = async (messageId, conversationId) => {
  * @returns {Boolean} - Whether the message should be grouped with next
  */
 const shouldGroupWithNext = (current, next) => {
+  if (current.messageType === MESSAGE_TYPES.ACTIVITY) return false;
   if (!next || next.status === 'failed') return false;
 
   const nextSenderId = next.senderId ?? next.sender?.id;
@@ -140,7 +157,6 @@ const shouldGroupWithNext = (current, next) => {
 
   if (currentMessageType !== nextMessageType) return false;
 
-  // Check if messages are in the same minute by rounding down to nearest minute
   return Math.floor(next.createdAt / 60) === Math.floor(current.createdAt / 60);
 };
 
@@ -181,10 +197,28 @@ const getInReplyToMessage = parentMessage => {
 
   return replyMessage ? useCamelCase(replyMessage) : null;
 };
+
+// Only links in messages the visitor sent need a check before they open.
+// A reply shows a quote of the message it answers, so a link in the quote belongs to that message.
+const onMessageClick = event => {
+  const messageId = Number(
+    event.target.closest?.('[data-message-id]')?.dataset.messageId
+  );
+  const message = allMessages.value.find(({ id }) => id === messageId);
+  const isInQuote = Boolean(event.target.closest?.('[data-reply-quote]'));
+  const linkMessage = isInQuote ? getInReplyToMessage(message) : message;
+  if (linkMessage?.messageType !== MESSAGE_TYPES.INCOMING) return;
+
+  unverifiedLinkPrompt.value.interceptClick(event);
+};
 </script>
 
 <template>
-  <ul class="px-4 bg-n-surface-1">
+  <ul
+    class="px-4 bg-n-surface-1"
+    @click="onMessageClick"
+    @auxclick="onMessageClick"
+  >
     <slot name="beforeAll" />
     <template v-for="(entry, index) in timeline" :key="entry.key">
       <slot
@@ -198,7 +232,7 @@ const getInReplyToMessage = parentMessage => {
         :is-email-inbox="isAnEmailChannel"
         :in-reply-to="getInReplyToMessage(entry.message)"
         :group-with-next="
-          shouldGroupWithNext(entry.message, timeline[index + 1]?.message)
+          shouldGroupWithNext(entry.message, findNextMessageForGrouping(index))
         "
         :inbox-supports-reply-to="inboxSupportsReplyTo"
         :current-user-id="currentUserId"
@@ -207,5 +241,6 @@ const getInReplyToMessage = parentMessage => {
       />
     </template>
     <slot name="after" />
+    <UnverifiedLinkPrompt ref="unverifiedLinkPrompt" />
   </ul>
 </template>

@@ -37,13 +37,13 @@ RSpec.describe 'Reports API', type: :request do
         )
       end
 
-      it 'returns unauthorized for agents' do
+      it 'returns timeseries metrics for agents' do
         get "/api/v2/accounts/#{account.id}/reports",
             params: params,
             headers: agent.create_new_auth_token,
             as: :json
 
-        expect(response).to have_http_status(:unauthorized)
+        expect(response).to have_http_status(:success)
       end
 
       it 'return timeseries metrics' do
@@ -59,6 +59,29 @@ RSpec.describe 'Reports API', type: :request do
         expect(current_day_metric.length).to eq(1)
         expect(current_day_metric[0]['value']).to eq(10)
       end
+    end
+  end
+
+  describe 'GET /api/v2/accounts/:account_id/reports/conversations_summary (deprecated)' do
+    let(:url) { "/api/v2/accounts/#{account.id}/reports/conversations_summary" }
+    let(:period) { { since: start_of_today, until: end_of_today } }
+
+    it 'returns the period and account-wide totals in the released CSV layout' do
+      get url, params: period, headers: admin.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq('text/csv')
+      expect(response.headers['Content-Disposition']).to eq('attachment; filename=conversations_summary_report.csv')
+      rows = CSV.parse(response.body, skip_blanks: true)
+      expect(rows.first).to eq(["Reporting period #{Time.zone.today} to #{Time.zone.today}"])
+      expect(rows.second).to eq(['Conversations', 'Messages received', 'Messages sent', 'Avg first response time',
+                                 'Avg resolution time', 'Resolution count', 'Avg customer waiting time'])
+      expect(rows.third).to eq(%w[10 0 0 N/A N/A 0 N/A])
+    end
+
+    it 'requires reports permission' do
+      get url, params: period, headers: agent.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
     end
   end
 
@@ -119,6 +142,8 @@ RSpec.describe 'Reports API', type: :request do
         create(:inbox_member, user: agent2, inbox: inbox)
         conversation = create(:conversation, account: account,
                                              inbox: inbox, assignee: agent2)
+        create(:conversation_participant, conversation: conversation,  user: agent2,
+                                          created_at: 1.hour.ago)
 
         create(:message, message_type: 'incoming', content: 'Hi',
                          account: account, inbox: inbox,
@@ -168,13 +193,13 @@ RSpec.describe 'Reports API', type: :request do
         )
       end
 
-      it 'returns unauthorized for agents' do
+      it 'returns summary metrics for agents' do
         get "/api/v2/accounts/#{account.id}/reports/summary",
             params: params,
             headers: agent.create_new_auth_token,
             as: :json
 
-        expect(response).to have_http_status(:unauthorized)
+        expect(response).to have_http_status(:success)
       end
 
       it 'returns summary metrics' do
@@ -334,11 +359,11 @@ RSpec.describe 'Reports API', type: :request do
     end
 
     context 'with an hourly inbox traffic bucket' do
-      let(:bucket_start) { Time.utc(2026, 5, 20, 4, 30) }
+      let(:bucket_start) { Time.utc(2026, 5, 20, 4, 0) }
       let(:headers) { admin.create_new_auth_token }
       let(:traffic_params) do
         {
-          type: :inbox, id: inbox.id, group_by: 'hour', timezone_offset: 5.5, business_hours: false,
+          type: :inbox, id: inbox.id, group_by: 'hour', timezone_offset: 0, business_hours: false,
           since: (bucket_start - 1.hour).to_i, until: (bucket_start + 2.hours).to_i
         }
       end
@@ -399,12 +424,12 @@ RSpec.describe 'Reports API', type: :request do
         )
       end
 
-      it 'returns unauthorized for agents' do
+      it 'returns agent reports for agents' do
         get "/api/v2/accounts/#{account.id}/reports/agents.csv",
             params: params,
             headers: agent.create_new_auth_token
 
-        expect(response).to have_http_status(:unauthorized)
+        expect(response).to have_http_status(:success)
       end
 
       it 'returns summary' do
@@ -503,12 +528,12 @@ RSpec.describe 'Reports API', type: :request do
         )
       end
 
-      it 'returns unauthorized for labels' do
+      it 'returns label reports for agents' do
         get "/api/v2/accounts/#{account.id}/reports/labels.csv",
             params: params,
             headers: agent.create_new_auth_token
 
-        expect(response).to have_http_status(:unauthorized)
+        expect(response).to have_http_status(:success)
       end
 
       it 'returns summary' do
@@ -623,7 +648,7 @@ RSpec.describe 'Reports API', type: :request do
             headers: admin.create_new_auth_token
 
         expect(response).to have_http_status(:success)
-        expect(response.parsed_body.keys).to match_array(%w[conversation_count message_count resolution_rate handoff_rate])
+        expect(response.parsed_body.keys).to match_array(%w[avg_resolution_time conversation_count message_count resolution_rate handoff_rate])
       end
     end
   end

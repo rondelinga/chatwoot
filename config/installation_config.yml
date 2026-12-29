@@ -304,6 +304,12 @@
   description: 'The Chatwoot Inbox HMAC Key for Contact Support in Cloud'
   locked: false
   type: secret
+- name: CHATWOOT_CLOUD_TRIAL_ENABLED
+  value: false
+  display_title: 'Enable Cloud Free Trial'
+  description: 'Start new Stripe-billed cloud accounts on a 15-day Business trial when they get their first administrator, without a card. Email inboxes and Captain unlock once a card is added'
+  locked: false
+  type: boolean
 - name: CHATWOOT_CLOUD_PLANS
   display_title: 'Cloud Plans'
   value:
@@ -386,6 +392,11 @@
 - name: INSTALLATION_PRICING_PLAN_QUANTITY
   value: 0
   description: 'The number of licenses purchased for the installation, retrieved from the billing API'
+- name: DISABLE_CHATWOOT_HUB_PLAN_SYNC
+  display_title: 'Disable Chatwoot Hub plan sync'
+  value: false
+  locked: false
+  description: 'When true, CheckNewVersionsJob will not overwrite INSTALLATION_PRICING_PLAN or INSTALLATION_PRICING_PLAN_QUANTITY from Hub'
 - name: CHATWOOT_SUPPORT_WEBSITE_TOKEN
   value:
   description: 'The Chatwoot website token, used to identify the Chatwoot inbox and display the "Contact Support" option on the billing page'

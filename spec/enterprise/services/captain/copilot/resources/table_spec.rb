@@ -61,6 +61,17 @@ RSpec.describe Captain::Copilot::Resources::Table do
     expect(macros.matching(macros.normalize({}), as_of: Time.current).pluck(:id)).to contain_exactly(global.id, own.id)
   end
 
+  it 'shows the shared canned responses and the personal ones assigned to the administrator' do
+    shared = create(:canned_response, account: account)
+    own = create(:canned_response, account: account, created_by: admin, visibility: :personal)
+    create(:canned_response_scope, canned_response: own, user_ids: [admin.id])
+    other = create(:canned_response, account: account, created_by: admin, visibility: :personal)
+    create(:canned_response_scope, canned_response: other, user_ids: [create(:user, :administrator, account: account).id])
+    canned_responses = Captain::Copilot::Resources.build('canned_responses', account: account, user: admin)
+
+    expect(canned_responses.matching(canned_responses.normalize({}), as_of: Time.current).pluck(:id)).to contain_exactly(shared.id, own.id)
+  end
+
   it 'shows the time zone of the record a row belongs to, such as the inbox of working hours' do
     inbox = create(:inbox, account: account, timezone: 'America/Los_Angeles')
     hours = Captain::Copilot::Resources.build('working_hours', account: account, user: admin)

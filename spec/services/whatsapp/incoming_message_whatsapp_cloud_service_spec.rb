@@ -296,6 +296,17 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
         expect(original_conversation.messages.pluck(:content)).to contain_exactly('bsuid only', 'phone and bsuid')
       end
 
+      it 'saves the message on the existing contact when the phone number is known only from another inbox' do
+        contact = create(:contact, account: whatsapp_channel.account, phone_number: '+919745786257')
+        create(:contact_inbox, contact: contact, inbox: create(:inbox, account: whatsapp_channel.account))
+
+        described_class.new(inbox: whatsapp_channel.inbox, params: phone_with_bsuid_params).perform
+
+        message = whatsapp_channel.inbox.messages.find_by!(source_id: 'wamid.cloud-phone-bsuid-message')
+        expect(message).to have_attributes(content: 'phone and bsuid', sender: contact)
+        expect(whatsapp_channel.inbox.contact_inboxes.pluck(:contact_id).uniq).to eq([contact.id])
+      end
+
       it 'creates a contact and conversation when only BSUID is present' do
         bsuid_params = {
           phone_number: whatsapp_channel.phone_number,
@@ -592,6 +603,52 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
         expect(bsuid_conversation.reload.messages).to be_empty
         expect(bsuid_contact_inbox.reload.contact).to eq(bsuid_contact)
         expect(phone_contact_inbox.reload.contact).to eq(phone_contact)
+      end
+    end
+
+    context 'when processing without the sender lock (existing_conversation_only)' do
+      let(:text_params) do
+        lambda do |id|
+          {
+            phone_number: whatsapp_channel.phone_number,
+            object: 'whatsapp_business_account',
+            entry: [{ changes: [{ value: {
+              contacts: [{ profile: { name: 'Sojan Jose' }, wa_id: sender_number }],
+              messages: [{ from: sender_number, id: id, text: { body: id }, timestamp: '1664799904', type: 'text' }]
+            } }] }]
+          }.with_indifferent_access
+        end
+      end
+      let(:inbox) { whatsapp_channel.inbox }
+
+      it 'appends to the open conversation' do
+        described_class.new(inbox: inbox, params: text_params.call('wamid.first')).perform
+
+        expect do
+          described_class.new(inbox: inbox, params: text_params.call('wamid.second'), existing_conversation_only: true).perform
+        end.not_to change(inbox.conversations, :count)
+        expect(inbox.conversations.last.messages.pluck(:content)).to contain_exactly('wamid.first', 'wamid.second')
+      end
+
+      it 'refuses to create the first conversation and releases the message for a locked retry' do
+        expect do
+          described_class.new(inbox: inbox, params: text_params.call('wamid.first'), existing_conversation_only: true).perform
+        end.to raise_error(Whatsapp::IncomingMessageBaseService::ConversationRequiresLockError)
+        expect(inbox.conversations.count).to eq(0)
+        expect(inbox.messages.count).to eq(0)
+
+        described_class.new(inbox: inbox, params: text_params.call('wamid.first')).perform
+        expect(inbox.messages.pluck(:content)).to contain_exactly('wamid.first')
+      end
+
+      it 'refuses to open a new conversation after the previous one was resolved' do
+        described_class.new(inbox: inbox, params: text_params.call('wamid.first')).perform
+        inbox.conversations.last.resolved!
+
+        expect do
+          described_class.new(inbox: inbox, params: text_params.call('wamid.second'), existing_conversation_only: true).perform
+        end.to raise_error(Whatsapp::IncomingMessageBaseService::ConversationRequiresLockError)
+        expect(inbox.conversations.count).to eq(1)
       end
     end
 

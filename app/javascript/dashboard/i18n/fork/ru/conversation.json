@@ -1,0 +1,8 @@
+{
+  "CONVERSATION": {
+    "JUMP_TO_NEW_MESSAGES": "К новым сообщениям",
+    "DELETED_AUDIT_NOTE": {
+      "BADGE": "Удалено"
+    }
+  }
+}

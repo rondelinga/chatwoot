@@ -155,6 +155,7 @@ Rails.application.routes.draw do
           resource :saml_settings, only: [:show, :create, :update, :destroy] do
             post :refresh
           end
+          resource :billing_trial, only: [:create]
           resources :agent_bots, only: [:index, :create, :show, :update, :destroy] do
             delete :avatar, on: :member
             post :reset_access_token, on: :member
@@ -226,6 +227,7 @@ Rails.application.routes.draw do
                 get :labels
                 get :priority
               end
+              draw :conversation_extensions
             end
             member do
               post :mute
@@ -295,10 +297,13 @@ Rails.application.routes.draw do
               resources :labels, only: [:create, :index]
               resources :notes
               get :attachments, to: 'attachments#index'
+              draw :contact_extensions
               post :call, on: :member, to: 'calls#create' if ChatwootApp.enterprise?
             end
           end
           resources :data_exports, only: [:index, :show, :create] do
+            post :preview, on: :collection
+            post :retry, on: :member
             member do
               get :download
               post :rerun
@@ -408,6 +413,7 @@ Rails.application.routes.draw do
           end
           resource :notification_settings, only: [:show, :update]
 
+          draw :account_extensions
           resources :teams do
             resources :team_members, only: [:index, :create] do
               collection do
@@ -475,6 +481,7 @@ Rails.application.routes.draw do
             resource :slack, only: [:create, :update, :destroy], controller: 'slack' do
               member do
                 get :list_all_channels
+                post :auth
               end
             end
             resource :dyte, controller: 'dyte', only: [] do
@@ -532,6 +539,9 @@ Rails.application.routes.draw do
             resources :articles do
               post :reorder, on: :collection
               get :preview_token, on: :member
+              resources :versions, only: [:index, :show], controller: 'articles/versions' do
+                post :restore, on: :member
+              end
             end
           end
 
@@ -567,6 +577,7 @@ Rails.application.routes.draw do
           end
           resources :sessions, only: [:index, :destroy]
           resource :trusted_devices, only: [:destroy]
+          resources :notification_sounds, only: [:index, :create, :destroy]
         end
       end
 
@@ -585,6 +596,7 @@ Rails.application.routes.draw do
             post :update_last_seen
             post :toggle_typing
             post :transcript
+            post :request_csat, to: 'csat_requests#create'
             get  :toggle_status
           end
         end
@@ -636,13 +648,13 @@ Rails.application.routes.draw do
               get :outgoing_messages_count
             end
           end
-          resource :year_in_review, only: [:show]
           resources :live_reports, only: [] do
             collection do
               get :conversation_metrics
               get :grouped_conversation_metrics
             end
           end
+          draw :report_extensions
         end
       end
     end
@@ -728,6 +740,7 @@ Rails.application.routes.draw do
 
   get 'hc/:slug', to: 'public/api/v1/portals#show'
   get 'hc/:slug/sitemap.xml', to: 'public/api/v1/portals#sitemap'
+  post 'hc/:slug/unlock', to: 'public/api/v1/portals/access#create', as: :public_portal_unlock
   get 'hc/:slug/:locale', to: 'public/api/v1/portals#show', as: :public_portal_locale
   get 'hc/:slug/:locale/search', to: 'public/api/v1/portals/search#index', as: :portal_search
   get 'hc/:slug/:locale/articles', to: 'public/api/v1/portals/articles#index', as: :public_portal_articles
@@ -861,6 +874,7 @@ Rails.application.routes.draw do
 
       # resources that doesn't appear in primary navigation in super admin
       resources :account_users, only: [:new, :create, :show, :destroy]
+      draw :super_admin_extensions
     end
     authenticated :super_admin do
       mount Sidekiq::Web => '/monitoring/sidekiq'

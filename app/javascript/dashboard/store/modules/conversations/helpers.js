@@ -30,15 +30,70 @@ export const isForeign = (message, locale) => {
   return !!source && languageCode(source) !== languageCode(locale);
 };
 
-export const findPendingMessageIndex = (chat, message) => {
-  const { echo_id: tempMessageId } = message;
-  return chat.messages.findIndex(
-    m => m.id === message.id || m.id === tempMessageId
-  );
+/**
+ * Appends a message to a chat's message list, keeping the list ordered by
+ * `created_at`. Messages are usually delivered in order, but a message can
+ * arrive late (e.g. a backlogged websocket broadcast for a note written by
+ * another agent while the conversation was assigned to them) after messages
+ * created after it were already appended (e.g. the current agent's own
+ * optimistically-added message). Sorting on insert avoids showing messages
+ * out of chronological order until the page is reloaded.
+ */
+// A message being sent keeps its temp id in echo_id until the server saves it. Its created_at
+// comes from the agent's clock, which can be behind the server, so it stays last until then.
+export const isPendingMessage = message =>
+  message.echo_id != null && message.id === message.echo_id;
+
+const compareMessages = (a, b) => {
+  if (isPendingMessage(a) !== isPendingMessage(b)) {
+    return isPendingMessage(a) ? 1 : -1;
+  }
+  return a.created_at - b.created_at;
 };
 
-export const filterByStatus = (chatStatus, filterStatus) =>
-  filterStatus === 'all' ? true : chatStatus === filterStatus;
+export const sortMessagesInOrder = chat => {
+  chat.messages.sort(compareMessages);
+};
+
+export const pushMessageInOrder = (chat, message) => {
+  chat.messages.push(message);
+  sortMessagesInOrder(chat);
+};
+
+/**
+ * Resolves where an incoming message belongs in a chat's message list.
+ *
+ * A pending (optimistically added) message and its "real" counterpart can
+ * briefly coexist: the real message may arrive over websocket before the
+ * pending send request resolves, leaving a stale pending entry (matched by
+ * `echo_id`) alongside it. Returning both indices lets the caller update the
+ * correct entry and drop the stale one instead of ending up with duplicates.
+ *
+ * @returns {{ index: number, staleIndex: number }} `index` is where the
+ * message should be written (-1 if it should be appended). `staleIndex` is
+ * a leftover pending entry to remove, if any (-1 if none).
+ */
+export const findPendingMessageIndex = (chat, message) => {
+  const { echo_id: tempMessageId } = message;
+  const realIndex = chat.messages.findIndex(m => m.id === message.id);
+  const pendingIndex =
+    tempMessageId != null
+      ? chat.messages.findIndex(m => m.id === tempMessageId)
+      : -1;
+
+  if (realIndex !== -1) {
+    const staleIndex = pendingIndex !== realIndex ? pendingIndex : -1;
+    return { index: realIndex, staleIndex };
+  }
+  return { index: pendingIndex, staleIndex: -1 };
+};
+
+export const filterByStatus = (chatStatus, filterStatus) => {
+  if (filterStatus === 'all') return true;
+  if (filterStatus === 'open')
+    return chatStatus === 'open' || chatStatus === 'resolved';
+  return chatStatus === filterStatus;
+};
 
 export const filterByInbox = (shouldFilter, inboxId, chatInboxId) => {
   const isOnInbox = Number(inboxId) === chatInboxId;
@@ -66,7 +121,14 @@ export const filterByUnattended = (
 };
 
 export const applyPageFilters = (conversation, filters) => {
-  const { inboxId, status, labels = [], teamId, conversationType } = filters;
+  const {
+    inboxId,
+    status,
+    labels = [],
+    teamId,
+    conversationType,
+    agentId,
+  } = filters;
   const {
     status: chatStatus,
     inbox_id: chatInboxId,
@@ -88,6 +150,12 @@ export const applyPageFilters = (conversation, filters) => {
     firstReplyOn,
     waitingSince
   );
+  if (agentId) {
+    const isHumanAssignee =
+      !meta.assignee_type || meta.assignee_type === 'User';
+    shouldFilter =
+      shouldFilter && isHumanAssignee && meta.assignee?.id === Number(agentId);
+  }
 
   return shouldFilter;
 };
@@ -107,12 +175,15 @@ export const applyRoleFilter = (
   permissions,
   currentUserId
 ) => {
-  // the role === "agent" check is typically not correct on it's own
-  // the backend handles this by checking the custom_role_id at the user model
-  // here however, the `getUserRole` returns "custom_role" if the id is present,
-  // so we can check the role === "agent" directly
-  if (['administrator', 'agent'].includes(role)) {
+  if (role === 'administrator') {
     return true;
+  }
+
+  if (role === 'agent') {
+    const conversationAssignee = conversation.meta?.assignee;
+    const isUnassigned = !conversationAssignee;
+    const isAssignedToUser = conversationAssignee?.id === currentUserId;
+    return isUnassigned || isAssignedToUser;
   }
 
   // Check for full conversation management permission
@@ -131,6 +202,10 @@ export const applyRoleFilter = (
 
   // Check participating conversation management permission
   if (permissions.includes('conversation_participating_manage')) {
+    return isAssignedToUser;
+  }
+
+  if (permissions.includes('conversation_outbound')) {
     return isAssignedToUser;
   }
 

@@ -1,0 +1,52 @@
+{
+  "CUSTOM_ROLE": {
+    "PERMISSIONS": {
+      "CONVERSATION_OUTBOUND": "Start outbound conversations from a contact",
+      "CONTACT_MANAGE": "All contacts in the account",
+      "CONTACT_INBOX_MANAGE": "Contacts from assigned inboxes only",
+      "CONTACT_EDIT": "Edit contacts",
+      "CONTACT_DELETE": "Delete contacts",
+      "REPORT_MANAGE": "All report pages",
+      "REPORT_OVERVIEW": "Overview",
+      "REPORT_CONVERSATION": "Conversations",
+      "REPORT_AGENT": "Agents",
+      "REPORT_AGENT_ACTIVITY": "Agent activity",
+      "REPORT_INBOX": "Inboxes",
+      "REPORT_TEAM": "Teams",
+      "REPORT_LABEL": "Labels",
+      "REPORT_CSAT": "CSAT",
+      "REPORT_SLA": "SLA",
+      "REPORT_BOT": "Bots",
+      "REPORT_QUEUED_CUSTOMERS": "Queued customers"
+    },
+    "FORM": {
+      "PERMISSIONS": {
+        "DESC": "Choose what this role can access. Report pages and contact scope can be granted independently."
+      },
+      "GROUPS": {
+        "CONVERSATIONS": "Conversations",
+        "CONTACTS": "Contacts",
+        "REPORTS": "Reports",
+        "KNOWLEDGE_BASE": "Knowledge base"
+      },
+      "CONTACTS": {
+        "SCOPE_HINT": "Chatwoot does not have projects. Assigned inboxes are the closest equivalent of own-project access.",
+        "NO_ACCESS": "No contact access",
+        "NO_ACCESS_HELP": "The Contacts section stays hidden, same as a regular operator.",
+        "SCOPE_HELP": {
+          "CONTACT_INBOX_MANAGE": "The agent only sees contacts that belong to inboxes they are a member of.",
+          "CONTACT_MANAGE": "The agent sees every contact in the account, like an administrator."
+        }
+      },
+      "REPORTS": {
+        "HINT": "Select individual report pages, or grant all pages. This matches how operators currently see only some reports."
+      },
+      "BACK_BUTTON_TEXT": "Back to custom roles"
+    },
+    "EDIT": {
+      "API": {
+        "NOT_FOUND": "Custom role not found."
+      }
+    }
+  }
+}

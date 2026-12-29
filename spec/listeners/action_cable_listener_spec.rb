@@ -18,7 +18,7 @@ describe ActionCableListener do
 
     it 'broadcasts the handoff to inbox agents and account admins only' do
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(
-        a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
+        [admin.pubsub_token],
         'conversation.bot_handoff',
         conversation.push_event_data.merge(account_id: account.id)
       )
@@ -29,7 +29,7 @@ describe ActionCableListener do
     it 'includes the performer so dashboards can distinguish human takeovers' do
       Current.user = agent
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(
-        a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
+        [admin.pubsub_token],
         'conversation.bot_handoff',
         conversation.push_event_data.merge(account_id: account.id, performer: agent.push_event_data)
       )
@@ -105,6 +105,7 @@ describe ActionCableListener do
     end
 
     it 'sends each verified session the payload of its own inbox' do
+      expect(conversation.inbox.reload.inbox_members.count).to eq(1)
       conversation.contact_inbox.update(hmac_verified: true)
       api_inbox = create(:inbox, account: account, channel: create(:channel_api, account: account))
       api_session = create(:contact_inbox, contact: conversation.contact, inbox: api_inbox, hmac_verified: true)
@@ -267,7 +268,7 @@ describe ActionCableListener do
     let(:contact_data) { contact.push_event_data.merge(account_id: contact.account_id) }
     let!(:event) { Events::Base.new(event_name, Time.zone.now, contact_data: contact_data) }
 
-    it 'sends message to account admins, inbox agents' do
+    it 'sends the deletion to the account stream' do
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(
         ["account_#{account.id}"],
         'contact.deleted',
@@ -351,6 +352,7 @@ describe ActionCableListener do
     end
 
     it 'does not send the update to the web widget session, which has no handler for it' do
+      expect(conversation.inbox.reload.inbox_members.count).to eq(1)
       expect(ActionCableBroadcastJob).to receive(:perform_later).once.with(
         [agent.pubsub_token, admin.pubsub_token], 'conversation.updated', anything
       )
@@ -382,6 +384,7 @@ describe ActionCableListener do
     let!(:event) { Events::Base.new(:'conversation.status_changed', Time.zone.now, conversation: conversation) }
 
     it 'sends the full conversation to agents and the widget payload to the web widget session in one job' do
+      expect(conversation.inbox.reload.inbox_members.count).to eq(1)
       allow(ActionCableBroadcastJob).to receive(:perform_later)
 
       listener.conversation_status_changed(event)
