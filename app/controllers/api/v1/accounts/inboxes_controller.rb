@@ -8,6 +8,7 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
   include Api::V1::Accounts::Concerns::InboxHealthManagement
   include Api::V1::Accounts::Concerns::InboxSecretManagement
   prepend InboxCsatConfig
+  prepend Api::V1::Accounts::Concerns::InboxEmailAddressUpdate
   include Api::V1::Accounts::Concerns::BandwidthConfiguration
   include Api::V1::Accounts::Concerns::InboxBrandedEmailLayout
   before_action :prepare_bandwidth_configuration, only: [:create, :update]

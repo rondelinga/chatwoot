@@ -61,7 +61,13 @@
       "QUEUE_NOTIFICATION": "Send queue notification email",
       "QUEUE_NOTIFICATION_SUB_TEXT": "Notify the contact by email when their conversation is added to the queue.",
       "RESOLUTION_NOTIFICATION": "Send conversation resolved notification email",
-      "RESOLUTION_NOTIFICATION_SUB_TEXT": "Notify the contact by email when their conversation is automatically resolved."
+      "RESOLUTION_NOTIFICATION_SUB_TEXT": "Notify the contact by email when their conversation is automatically resolved.",
+      "EMAIL_ADDRESS": {
+        "LABEL": "Email address",
+        "HELP_TEXT": "The address customers write to. If the mailbox login changed too, update the IMAP and SMTP settings.",
+        "ERROR": "Enter a valid email address",
+        "SAVE": "Save"
+      }
     },
     "ASSIGNMENT": {
       "METHOD": {

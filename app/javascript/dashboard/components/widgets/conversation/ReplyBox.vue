@@ -33,6 +33,7 @@ import { MESSAGE_MAX_LENGTH } from 'shared/helpers/MessageTypeHelper';
 import { isComposing } from 'shared/helpers/KeyboardHelpers';
 import inboxMixin, { INBOX_FEATURES } from 'shared/mixins/inboxMixin';
 import { trimContent, debounce, getRecipients } from '@chatwoot/utils';
+import { removePreviousInboxEmails } from 'dashboard/helper/previousInboxEmails';
 import wootConstants from 'dashboard/constants/globals';
 import {
   extractQuotedEmailText,
@@ -1412,11 +1413,14 @@ export default {
       const { email: inboxEmail, forward_to_email: forwardToEmail } =
         this.inbox;
 
-      const { cc, bcc, to } = getRecipients(
-        this.lastEmail,
-        conversationContact,
-        inboxEmail,
-        forwardToEmail
+      const { cc, bcc, to } = removePreviousInboxEmails(
+        getRecipients(
+          this.lastEmail,
+          conversationContact,
+          inboxEmail,
+          forwardToEmail
+        ),
+        this.inbox.previous_emails
       );
 
       this.toEmails = to.join(', ');

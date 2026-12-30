@@ -30,6 +30,7 @@ import VoiceConfigurationPage from './settingsPage/VoiceConfigurationPage.vue';
 import WhatsappCallingPage from './settingsPage/WhatsappCallingPage.vue';
 import CustomerSatisfactionPage from './settingsPage/CustomerSatisfactionPage.vue';
 import CollaboratorsPage from './settingsPage/CollaboratorsPage.vue';
+import EmailAddressSettings from './settingsPage/EmailAddressSettings.vue';
 import BotConfiguration from './components/BotConfiguration.vue';
 import AccountHealth from './components/AccountHealth.vue';
 import TwilioHealth from './components/TwilioHealth.vue';
@@ -63,6 +64,7 @@ export default {
     ChannelName,
     CollaboratorsPage,
     ConfigurationPage,
+    EmailAddressSettings,
     BandwidthConfiguration,
     InboxReconnectionRequired,
     VoiceConfigurationPage,
@@ -1013,6 +1015,10 @@ export default {
                 :placeholder="$t('INBOX_MGMT.ADD.PUBLIC_NAME.PLACEHOLDER')"
               />
             </SettingsFieldSection>
+            <EmailAddressSettings
+              v-if="isAnEmailChannel && !inbox.provider"
+              :inbox="inbox"
+            />
             <SettingsFieldSection
               v-if="isAPIInbox"
               :label="

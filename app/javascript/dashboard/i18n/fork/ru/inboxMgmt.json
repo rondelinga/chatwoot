@@ -10,7 +10,13 @@
       "QUEUE_NOTIFICATION": "Отправлять email-уведомление об очереди",
       "QUEUE_NOTIFICATION_SUB_TEXT": "Уведомлять контакта по email, когда его диалог добавлен в очередь.",
       "RESOLUTION_NOTIFICATION": "Отправлять email-уведомление о завершении диалога",
-      "RESOLUTION_NOTIFICATION_SUB_TEXT": "Уведомлять контакта по email, когда его диалог автоматически завершается."
+      "RESOLUTION_NOTIFICATION_SUB_TEXT": "Уведомлять контакта по email, когда его диалог автоматически завершается.",
+      "EMAIL_ADDRESS": {
+        "LABEL": "Адрес почты",
+        "HELP_TEXT": "Адрес, на который пишут клиенты. Если сменился и логин почтового ящика, обновите настройки IMAP и SMTP.",
+        "ERROR": "Введите корректный адрес почты",
+        "SAVE": "Сохранить"
+      }
     },
     "ASSIGNMENT": {
       "METHOD": {

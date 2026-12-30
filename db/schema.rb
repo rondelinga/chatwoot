@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_26_144611) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_30_061122) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -725,6 +725,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_26_144611) do
     t.string "provider"
     t.boolean "verified_for_sending", default: false, null: false
     t.string "imap_authentication", default: "plain"
+    t.string "previous_emails", default: [], null: false, array: true
     t.index ["email"], name: "index_channel_email_on_email", unique: true
     t.index ["forward_to_email"], name: "index_channel_email_on_forward_to_email", unique: true
   end
