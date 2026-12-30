@@ -4,6 +4,10 @@ class ForgottenConversations::CheckJob < ApplicationJob
   ALERT_EVENT = 'conversation.forgotten'.freeze
   SCHEDULED_KEY = 'FORGOTTEN_CONVERSATION_CHECK::%<id>d::%<time>d'.freeze
 
+  # Browsers let a background tab report its presence only about once a minute
+  PRESENCE_WINDOW = 2.minutes
+  AWAY_RECHECK_INTERVAL = 1.minute
+
   queue_as :default
 
   def perform(conversation)
@@ -11,7 +15,9 @@ class ForgottenConversations::CheckJob < ApplicationJob
     return unless settings['enabled']
 
     state = find_state
-    state ? process(state) : check_after_opening
+    return check_after_opening if state.nil?
+
+    process(state) if state.alert?
   end
 
   private
@@ -22,7 +28,13 @@ class ForgottenConversations::CheckJob < ApplicationJob
 
     due_at = next_alert_at(state, log.sent_at.last)
     return schedule(due_at) if due_at.future?
+    # An alert nobody can receive must not use up the limit
+    return schedule(AWAY_RECHECK_INTERVAL.from_now) unless dashboard_open?
 
+    send_next_alert(state, log)
+  end
+
+  def send_next_alert(state, log)
     now = Time.current
     return unless log.claim_next(now)
 
@@ -34,6 +46,12 @@ class ForgottenConversations::CheckJob < ApplicationJob
     return state.since + settings['warning_after'].minutes if last_alert_at.nil?
 
     last_alert_at + settings['repeat_interval'].minutes
+  end
+
+  def dashboard_open?
+    presence_key = OnlineStatusTracker.presence_key(@conversation.account_id, 'User')
+    last_seen_at = Redis::Alfred.zscore(presence_key, @conversation.assignee_id)
+    last_seen_at.present? && last_seen_at >= PRESENCE_WINDOW.ago.to_i
   end
 
   def find_state

@@ -1,5 +1,8 @@
 # Takes conversations of one account and returns the waiting state of those that can be forgotten.
 class ForgottenConversations::WaitingStateFinder
+  # Only live chats: in other sources, such as email, replies take hours
+  CHANNEL_TYPES = %w[Channel::WebWidget Channel::Telegram].freeze
+
   pattr_initialize [:account!, :conversations!]
 
   def perform
@@ -9,9 +12,12 @@ class ForgottenConversations::WaitingStateFinder
   private
 
   def trackable_conversations
-    @trackable_conversations ||= conversations.select do |conversation|
-      conversation.open? && conversation.assignee_id.present? && !office_hours(conversation.inbox).closed?
-    end
+    @trackable_conversations ||= conversations.select { |conversation| trackable?(conversation) }
+  end
+
+  def trackable?(conversation)
+    inbox = conversation.inbox
+    conversation.open? && conversation.assignee_id.present? && CHANNEL_TYPES.include?(inbox.channel_type) && !office_hours(inbox).closed?
   end
 
   def waiting_state(conversation)
@@ -33,16 +39,16 @@ class ForgottenConversations::WaitingStateFinder
   end
 
   def awaiting_reply(conversation)
-    build_state(conversation, ForgottenConversations::WaitingState::AWAITING_REPLY, [conversation.waiting_since])
+    build_state(conversation, ForgottenConversations::WaitingState::AWAITING_REPLY, conversation.waiting_since)
   end
 
-  # A reopened chat starts over instead of counting the time it was closed
   def customer_silent(conversation, message)
-    build_state(conversation, ForgottenConversations::WaitingState::CUSTOMER_SILENT, [message.created_at, conversation.status_changed_at])
+    build_state(conversation, ForgottenConversations::WaitingState::CUSTOMER_SILENT, message.created_at)
   end
 
-  def build_state(conversation, reason, start_times)
-    since = [*start_times, office_hours(conversation.inbox).opened_at].compact.max
+  # A chat that was snoozed, closed or handled by a bot starts over when it is opened
+  def build_state(conversation, reason, started_at)
+    since = [started_at, conversation.status_changed_at, office_hours(conversation.inbox).opened_at].compact.max
     ForgottenConversations::WaitingState.new(conversation: conversation, reason: reason, since: since)
   end
 

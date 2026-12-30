@@ -1,7 +1,7 @@
 class ForgottenConversationsListener < BaseListener
   def message_created(event)
     message, account = extract_message_and_account(event)
-    return unless alerts_enabled?(account) && message.public_chat_message?
+    return unless alerts_enabled?(account) && message.incoming?
     return if continues_waiting?(message)
 
     due_at = message.created_at + account.forgotten_chats_settings['warning_after'].minutes
@@ -28,7 +28,7 @@ class ForgottenConversationsListener < BaseListener
   # Repeated customer messages do not restart the clock, the first one has already scheduled the check
   def continues_waiting?(message)
     waiting_since = message.conversation.waiting_since
-    return false unless message.incoming? && waiting_since.present?
+    return false if waiting_since.blank?
 
     # A new chat has waiting_since before its first message, so look for the earlier message itself
     message.conversation.messages.incoming.exists?(id: ...message.id, created_at: waiting_since..)

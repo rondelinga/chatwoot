@@ -43,8 +43,11 @@ export const useForgottenChatsStore = defineStore('forgottenChats', {
       };
     },
 
+    // Chats with a silent customer are only highlighted
     forgottenCount() {
-      return Object.keys(this.chats).filter(id => this.getLevel(id)).length;
+      return Object.values(this.chats).filter(
+        ({ id, reason }) => reason === 'awaiting_reply' && this.getLevel(id)
+      ).length;
     },
   },
 

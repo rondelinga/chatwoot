@@ -36,6 +36,12 @@ RSpec.describe ForgottenConversationsListener do
     expect(ForgottenConversations::CheckJob).not_to have_been_enqueued
   end
 
+  it 'does not schedule a check for a reply of the agent' do
+    publish_message(create(:message, account: account, inbox: conversation.inbox, conversation: conversation, message_type: :outgoing, sender: agent))
+
+    expect(ForgottenConversations::CheckJob).not_to have_been_enqueued
+  end
+
   it 'ignores private notes' do
     publish_message(create(:message, account: account, inbox: conversation.inbox, conversation: conversation,
                                      message_type: :outgoing, sender: agent, private: true))

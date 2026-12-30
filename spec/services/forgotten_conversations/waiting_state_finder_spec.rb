@@ -93,6 +93,40 @@ RSpec.describe ForgottenConversations::WaitingStateFinder do
     expect(state).to have_attributes(reason: 'customer_silent', since: now)
   end
 
+  it 'counts from the return of a snoozed chat' do
+    write_message(50, message_type: :incoming)
+    conversation.update!(status: :snoozed)
+    travel_to(now + 10.minutes)
+    conversation.update!(status: :open)
+
+    expect(state).to have_attributes(reason: 'awaiting_reply', since: now + 10.minutes)
+  end
+
+  context 'with a Telegram inbox' do
+    let(:inbox) { create(:channel_telegram, account: account).inbox }
+
+    it 'tracks the chat' do
+      write_message(20, message_type: :incoming)
+      expect(state.reason).to eq('awaiting_reply')
+    end
+  end
+
+  [:channel_email, :channel_api].each do |channel|
+    context "with a #{channel} inbox" do
+      let(:inbox) { create(:inbox, account: account, channel: create(channel, account: account)) }
+
+      it 'ignores a customer who waits for a reply' do
+        write_message(20, message_type: :incoming)
+        expect(state).to be_nil
+      end
+
+      it 'ignores a silent customer' do
+        reply(20)
+        expect(state).to be_nil
+      end
+    end
+  end
+
   context 'with working hours' do
     let(:today) { inbox.working_hours.find_by(day_of_week: now.wday) }
 
@@ -112,18 +146,19 @@ RSpec.describe ForgottenConversations::WaitingStateFinder do
     end
 
     it 'does not count the closed weekend when the inbox is open around the clock on weekdays' do
+      sunday = Time.zone.parse('2026-12-27 10:00:00 UTC')
       inbox.working_hours.each do |day|
         weekend = [0, 6].include?(day.day_of_week)
         day.update!(closed_all_day: weekend, open_all_day: !weekend)
       end
-      conversation.update!(waiting_since: Time.zone.parse('2026-12-27 10:00:00 UTC'))
+      conversation.update_columns(waiting_since: sunday, status_changed_at: sunday) # rubocop:disable Rails/SkipsModelValidations
 
       expect(state.since).to eq(Time.zone.parse('2026-12-28 00:00:00 UTC'))
     end
 
     it 'does not restart at midnight when the inbox is always open' do
       inbox.working_hours.each { |day| day.update!(closed_all_day: false, open_all_day: true) }
-      conversation.update!(waiting_since: now - 13.hours)
+      conversation.update_columns(waiting_since: now - 13.hours, status_changed_at: now - 13.hours) # rubocop:disable Rails/SkipsModelValidations
 
       expect(state.since).to eq(now - 13.hours)
     end

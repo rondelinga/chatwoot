@@ -77,16 +77,16 @@ export function useForgottenChatsMonitor() {
     playAlertSound({ tone: sound.value }).catch(() => {});
   }, SOUND_THROTTLE_MS);
 
-  const showBrowserNotification = ({ id, reason, contact_name: name }) => {
+  const showBrowserNotification = ({ id, contact_name: name }) => {
     if (window.Notification?.permission !== 'granted') return;
 
-    const body =
-      reason === 'customer_silent'
-        ? t('FORGOTTEN_CHATS.REASON.CUSTOMER_SILENT')
-        : t('FORGOTTEN_CHATS.REASON.AWAITING_REPLY');
     const notification = new Notification(
       t('FORGOTTEN_CHATS.NOTIFICATION_TITLE', { name: name || `#${id}` }),
-      { body, tag: `forgotten-chat-${id}`, renotify: true }
+      {
+        body: t('FORGOTTEN_CHATS.REASON.AWAITING_REPLY'),
+        tag: `forgotten-chat-${id}`,
+        renotify: true,
+      }
     );
     notification.onclick = () => {
       window.focus();

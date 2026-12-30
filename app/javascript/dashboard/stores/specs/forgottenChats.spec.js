@@ -51,6 +51,15 @@ describe('forgottenChats store', () => {
     expect(store.forgottenCount).toBe(1);
   });
 
+  it('highlights a chat with a silent customer without counting it', () => {
+    applyChat();
+    store.chats[5].reason = 'customer_silent';
+    passSeconds(180);
+
+    expect(store.getLevel(5)).toBe('warning');
+    expect(store.forgottenCount).toBe(0);
+  });
+
   it('marks nothing when disabled', () => {
     applyChat({ enabled: false });
     passSeconds(600);

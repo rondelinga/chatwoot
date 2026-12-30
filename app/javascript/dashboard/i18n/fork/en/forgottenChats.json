@@ -8,7 +8,7 @@
     },
     "SETTINGS": {
       "TITLE": "Forgotten chats",
-      "NOTE": "Highlight open chats that have gone without a new reply for too long and alert the assigned agent. Time outside working hours is not counted.",
+      "NOTE": "Highlight open chats that have gone without a new reply for too long and alert the assigned agent when the customer is waiting for a reply. Works for website and Telegram chats. Time outside working hours is not counted.",
       "WARNING_AFTER": "First threshold, minutes",
       "CRITICAL_AFTER": "Second threshold, minutes",
       "REPEAT_INTERVAL": "Repeat interval, minutes",
