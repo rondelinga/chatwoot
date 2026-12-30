@@ -32,7 +32,7 @@ RSpec.describe YearInReviewBuilder, type: :model do
 
     before do
       create(:conversation, account: account, inbox: email_inbox, assignee: user, created_at: busiest_time + 1.hour)
-      create(:conversation, account: account, inbox: web_inbox, assignee: user, created_at: other_time)
+      web_conversation = create(:conversation, account: account, inbox: web_inbox, assignee: user, created_at: other_time)
 
       create_list(:message, 2, account: account, conversation: email_conversation, sender: user, message_type: :outgoing, created_at: busiest_time)
       create(:message, account: account, conversation: email_conversation, sender: user, message_type: :outgoing, created_at: other_time)
@@ -46,7 +46,8 @@ RSpec.describe YearInReviewBuilder, type: :model do
                                created_at: other_time)
 
       create(:csat_survey_response, account: account, conversation: email_conversation, assigned_agent: user, rating: 5, created_at: busiest_time)
-      create(:csat_survey_response, account: account, conversation: email_conversation, assigned_agent: user, rating: 4, created_at: other_time)
+      # A conversation has one CSAT response (unique index on conversation_id)
+      create(:csat_survey_response, account: account, conversation: web_conversation, assigned_agent: user, rating: 4, created_at: other_time)
     end
 
     it 'returns the year highlights' do

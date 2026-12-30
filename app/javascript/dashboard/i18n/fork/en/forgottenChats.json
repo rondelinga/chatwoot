@@ -1,0 +1,25 @@
+{
+  "FORGOTTEN_CHATS": {
+    "SOUND": "Forgotten chat",
+    "NOTIFICATION_TITLE": "Forgotten chat: {name}",
+    "REASON": {
+      "AWAITING_REPLY": "The customer is waiting for a reply",
+      "CUSTOMER_SILENT": "The customer has not replied yet"
+    },
+    "SETTINGS": {
+      "TITLE": "Forgotten chats",
+      "NOTE": "Highlight open chats that have gone without a new reply for too long and alert the assigned agent when the customer is waiting for a reply. Works for website and Telegram chats. Time outside working hours is not counted.",
+      "WARNING_AFTER": "First threshold, minutes",
+      "CRITICAL_AFTER": "Second threshold, minutes",
+      "REPEAT_INTERVAL": "Repeat interval, minutes",
+      "MAX_NOTIFICATIONS": "Maximum notifications per chat",
+      "WARNING_COLOR": "First threshold color",
+      "CRITICAL_COLOR": "Second threshold color",
+      "SAVE": "Save",
+      "SAVED": "Settings saved",
+      "SAVE_ERROR": "Could not save the settings. Please try again.",
+      "NUMBER_ERROR": "Enter whole numbers starting from 1",
+      "THRESHOLD_ERROR": "The second threshold must be greater than the first one"
+    }
+  }
+}

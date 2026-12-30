@@ -248,8 +248,6 @@ describe('dashboard conversation assignment alerts', () => {
   );
 
   it('reads the assignment alert from the saved settings and keeps the 30s reminder for it', () => {
-    vi.spyOn(helper, 'intializeAudio').mockImplementation(() => {});
-
     helper.set({
       currentUser: { id: 7 },
       audioAlertType: 'none',

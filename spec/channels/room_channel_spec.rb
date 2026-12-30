@@ -15,12 +15,23 @@ RSpec.describe RoomChannel do
     expect(subscription).to have_stream_for(contact_inbox.pubsub_token)
   end
 
-  it 'subscribes to a stream when pubsub_token is provided for user' do
+  it 'subscribes an administrator to the account stream' do
+    administrator = create(:user, account: account, role: :administrator)
+
+    subscribe(user_id: administrator.id, pubsub_token: administrator.pubsub_token, account_id: account.id)
+    expect(subscription).to be_confirmed
+    expect(subscription).to have_stream_for(administrator.pubsub_token)
+    expect(subscription).to have_stream_for("account_#{account.id}")
+    expect(subscription).to have_stream_for(described_class.account_user_stream(account.id, administrator.id))
+  end
+
+  it 'does not subscribe a restricted agent to the account stream' do
     subscribe(user_id: user.id, pubsub_token: user.pubsub_token, account_id: account.id)
+
     expect(subscription).to be_confirmed
     expect(subscription).to have_stream_for(user.pubsub_token)
-    expect(subscription).to have_stream_for("account_#{account.id}")
     expect(subscription).to have_stream_for(described_class.account_user_stream(account.id, user.id))
+    expect(subscription).not_to have_stream_for("account_#{account.id}")
   end
 
   it 'closes the connection once the user is removed from the account' do

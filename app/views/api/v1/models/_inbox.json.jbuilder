@@ -2,6 +2,7 @@ json.id resource.id
 json.avatar_url resource.try(:avatar_url)
 json.channel_id resource.channel_id
 json.name resource.name
+json.public_name resource.public_name
 json.channel_type resource.channel_type
 json.greeting_enabled resource.greeting_enabled
 json.greeting_message resource.greeting_message
@@ -19,6 +20,8 @@ json.allow_messages_after_resolved resource.allow_messages_after_resolved
 json.lock_to_single_conversation resource.lock_to_single_conversation
 json.sender_name_type resource.sender_name_type
 json.business_name resource.business_name
+json.queue_notification_enabled resource.queue_notification_enabled
+json.resolution_notification_enabled resource.resolution_notification_enabled
 
 if resource.portal.present?
   json.help_center do
@@ -93,6 +96,7 @@ end
 if resource.email?
   ## Email Channel Attributes
   json.email resource.channel.try(:email)
+  json.previous_emails resource.channel.previous_emails
   json.forwarding_enabled ENV.fetch('MAILER_INBOUND_EMAIL_DOMAIN', '').present?
   json.forward_to_email resource.channel.try(:forward_to_email) if ENV.fetch('MAILER_INBOUND_EMAIL_DOMAIN', '').present?
   if Current.account_user&.administrator? && defined?(with_branded_email_layout) && with_branded_email_layout.present? &&

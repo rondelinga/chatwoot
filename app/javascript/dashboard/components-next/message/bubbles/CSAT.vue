@@ -3,7 +3,11 @@ import { computed } from 'vue';
 import BaseBubble from './Base.vue';
 import FormattedContent from './Text/FormattedContent.vue';
 import { useI18n } from 'vue-i18n';
-import { CSAT_RATINGS, CSAT_DISPLAY_TYPES } from 'shared/constants/messages';
+import {
+  CSAT_RATINGS,
+  CSAT_DISPLAY_TYPES,
+  CSAT_LIKE_DISLIKE_RATINGS,
+} from 'shared/constants/messages';
 import TranslationToggle from 'dashboard/components-next/message/TranslationToggle.vue';
 import { useMessageContext } from '../provider.js';
 import { useTranslations } from 'dashboard/composables/useTranslations';
@@ -40,7 +44,11 @@ const isStarRating = computed(() => {
 
 const rating = computed(() => {
   if (isRatingSubmitted.value) {
-    return CSAT_RATINGS.find(
+    const ratingOptions =
+      displayType.value === CSAT_DISPLAY_TYPES.LIKE_DISLIKE
+        ? CSAT_LIKE_DISLIKE_RATINGS
+        : CSAT_RATINGS;
+    return ratingOptions.find(
       csatOption => csatOption.value === response.value.rating
     );
   }

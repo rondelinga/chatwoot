@@ -10,6 +10,7 @@ import {
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import { useI18n } from 'vue-i18n';
 import { useEmitter } from 'dashboard/composables/emitter';
+import { vPlainLinks } from 'dashboard/helper/plainLinks';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
@@ -118,6 +119,7 @@ onBeforeUnmount(() => requestEditorHeight(0));
       <div
         v-if="isExpanded"
         ref="contentRef"
+        v-plain-links="true"
         class="mt-2 overflow-y-auto text-sm max-h-60 min-h-0 text-n-slate-11"
       >
         <p v-if="header" class="mb-1">{{ header }}</p>

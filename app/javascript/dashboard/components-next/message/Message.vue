@@ -22,6 +22,8 @@ import {
   MESSAGE_STATUS,
   CONTENT_TYPES,
 } from './constants';
+import { canEditOutgoingMessage } from 'dashboard/helper/messageEdit';
+import { vPlainLinks } from 'dashboard/helper/plainLinks';
 
 import Avatar from 'next/avatar/Avatar.vue';
 
@@ -155,6 +157,10 @@ const { t } = useI18n();
 const route = useRoute();
 const inboxGetter = useMapGetter('inboxes/getInbox');
 const inbox = computed(() => inboxGetter.value(props.inboxId) || {});
+const conversationById = useMapGetter('getConversationById');
+const conversationStatus = computed(
+  () => conversationById.value(props.conversationId)?.status
+);
 const isOnChatwootCloud = useMapGetter('globalConfig/isOnChatwootCloud');
 const { replaceInstallationName } = useBranding();
 const autoTranslate = useMapGetter('getAutoTranslate');
@@ -403,6 +409,10 @@ const isForwardedEmail = computed(
   () => !!props.contentAttributes?.forwardedMessageId && !isMessageDeleted.value
 );
 
+const isDeletedAuditNote = computed(() => {
+  return !!props.contentAttributes?.deletedAuditNote;
+});
+
 const shouldShowWhatsappReferral = computed(
   () =>
     variant.value === MESSAGE_VARIANTS.USER &&
@@ -414,9 +424,24 @@ const payloadForContextMenu = computed(() => {
     id: props.id,
     content_attributes: props.contentAttributes,
     content: displayedContent.value,
+    originalContent: props.content,
     conversation_id: props.conversationId,
   };
 });
+
+const canEditMessage = computed(() =>
+  canEditOutgoingMessage({
+    private: props.private,
+    content: props.content,
+    messageType: props.messageType,
+    contentType: props.contentType,
+    contentAttributes: props.contentAttributes,
+    createdAt: props.createdAt,
+    outgoingType: MESSAGE_TYPES.OUTGOING,
+    textContentType: CONTENT_TYPES.TEXT,
+    conversationStatus: conversationStatus.value,
+  })
+);
 
 const contextMenuEnabledOptions = computed(() => {
   const hasText = !!props.content;
@@ -429,10 +454,12 @@ const contextMenuEnabledOptions = computed(() => {
 
   return {
     copy: hasText,
+    edit: canEditMessage.value,
     delete:
       (hasText || hasAttachments) &&
       !isFailedOrProcessing &&
-      !isMessageDeleted.value,
+      !isMessageDeleted.value &&
+      !isDeletedAuditNote.value,
     cannedResponse: isOutgoing && hasText && !isMessageDeleted.value,
     copyLink: !isFailedOrProcessing,
     translate:
@@ -633,6 +660,9 @@ provideMessageContext({
         <Avatar v-bind="avatarInfo" :size="24" />
       </div>
       <div
+        v-plain-links="
+          messageType === MESSAGE_TYPES.INCOMING || isForwardedEmail
+        "
         class="[grid-area:bubble] flex min-w-0"
         :class="{
           'ltr:ml-8 rtl:mr-8 justify-end': orientation === ORIENTATION.RIGHT,

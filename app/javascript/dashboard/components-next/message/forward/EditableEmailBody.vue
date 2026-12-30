@@ -2,6 +2,7 @@
 import { useTemplateRef } from 'vue';
 import { Letter } from 'vue-letter';
 import { allowedCssProperties } from 'lettersanitizer';
+import { pastePlainTextInPage } from 'dashboard/helper/plainTextPaste';
 
 defineProps({
   html: { type: String, required: true },
@@ -32,5 +33,6 @@ defineExpose({
       'transform',
       'transform-origin',
     ]"
+    @paste="pastePlainTextInPage"
   />
 </template>

@@ -296,6 +296,17 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
         expect(original_conversation.messages.pluck(:content)).to contain_exactly('bsuid only', 'phone and bsuid')
       end
 
+      it 'saves the message on the existing contact when the phone number is known only from another inbox' do
+        contact = create(:contact, account: whatsapp_channel.account, phone_number: '+919745786257')
+        create(:contact_inbox, contact: contact, inbox: create(:inbox, account: whatsapp_channel.account))
+
+        described_class.new(inbox: whatsapp_channel.inbox, params: phone_with_bsuid_params).perform
+
+        message = whatsapp_channel.inbox.messages.find_by!(source_id: 'wamid.cloud-phone-bsuid-message')
+        expect(message).to have_attributes(content: 'phone and bsuid', sender: contact)
+        expect(whatsapp_channel.inbox.contact_inboxes.pluck(:contact_id).uniq).to eq([contact.id])
+      end
+
       it 'creates a contact and conversation when only BSUID is present' do
         bsuid_params = {
           phone_number: whatsapp_channel.phone_number,

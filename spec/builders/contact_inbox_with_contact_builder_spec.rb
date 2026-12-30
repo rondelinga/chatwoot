@@ -55,6 +55,8 @@ describe ContactInboxWithContactBuilder do
     end
 
     it 'doesnot create contact if it already exist with identifier' do
+      create(:contact_inbox, contact: contact, inbox: inbox)
+
       contact_inbox = described_class.new(
         source_id: '123456',
         inbox: inbox,
@@ -70,6 +72,8 @@ describe ContactInboxWithContactBuilder do
     end
 
     it 'doesnot create contact if it already exist with email' do
+      create(:contact_inbox, contact: contact, inbox: inbox)
+
       contact_inbox = described_class.new(
         source_id: '123456',
         inbox: inbox,
@@ -84,6 +88,8 @@ describe ContactInboxWithContactBuilder do
     end
 
     it 'doesnot create contact when an uppercase email is passed for an already existing contact email' do
+      create(:contact_inbox, contact: contact, inbox: inbox)
+
       contact_inbox = described_class.new(
         source_id: '123456',
         inbox: inbox,
@@ -98,6 +104,8 @@ describe ContactInboxWithContactBuilder do
     end
 
     it 'doesnot create contact if it already exist with phone number' do
+      create(:contact_inbox, contact: contact, inbox: inbox)
+
       contact_inbox = described_class.new(
         source_id: '123456',
         inbox: inbox,
@@ -109,6 +117,21 @@ describe ContactInboxWithContactBuilder do
       ).perform
 
       expect(contact_inbox.contact.id).to be(contact.id)
+    end
+
+    it 'reuses a contact with the same phone number that is only in another inbox' do
+      create(:contact_inbox, contact: contact, inbox: create(:inbox, account: account))
+
+      contact_inbox = described_class.new(
+        source_id: '123456',
+        inbox: inbox,
+        contact_attributes: {
+          name: 'Contact',
+          phone_number: contact.phone_number
+        }
+      ).perform
+
+      expect(contact_inbox).to have_attributes(contact_id: contact.id, inbox_id: inbox.id, source_id: '123456')
     end
 
     it 'reuses contact if it exists with the same source_id in a Facebook inbox when creating for Instagram inbox' do
