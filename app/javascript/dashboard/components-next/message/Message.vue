@@ -23,6 +23,7 @@ import {
   CONTENT_TYPES,
 } from './constants';
 import { canEditOutgoingMessage } from 'dashboard/helper/messageEdit';
+import { vPlainLinks } from 'dashboard/helper/plainLinks';
 
 import Avatar from 'next/avatar/Avatar.vue';
 
@@ -659,6 +660,9 @@ provideMessageContext({
         <Avatar v-bind="avatarInfo" :size="24" />
       </div>
       <div
+        v-plain-links="
+          messageType === MESSAGE_TYPES.INCOMING || isForwardedEmail
+        "
         class="[grid-area:bubble] flex min-w-0"
         :class="{
           'ltr:ml-8 rtl:mr-8 justify-end': orientation === ORIENTATION.RIGHT,
