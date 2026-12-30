@@ -9,6 +9,7 @@ import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/Unver
 import MoreActions from './MoreActions.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
+import ForgottenChatMark from './ForgottenChatMark.vue';
 import ConversationCallButton from './ConversationCallButton.vue';
 import ButtonV4 from 'dashboard/components-next/button/Button.vue';
 import { useMutedConversations } from 'dashboard/composables/useMutedConversations';
@@ -181,6 +182,7 @@ const copyConversationId = async () => {
         :parent-width="width"
         class="hidden md:flex"
       />
+      <ForgottenChatMark :conversation-id="chat.id" />
       <ConversationCallButton :inbox="inbox" :chat="currentChat" />
       <ButtonV4
         v-tooltip="

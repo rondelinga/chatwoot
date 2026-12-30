@@ -4,6 +4,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import AudioAlertEvent from './AudioAlertEvent.vue';
 import AudioAlertCondition from './AudioAlertCondition.vue';
 import NotificationEventSound from './NotificationEventSound.vue';
+import ForgottenChatSound from './ForgottenChatSound.vue';
 import NotificationSoundUploader from './NotificationSoundUploader.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
@@ -255,6 +256,8 @@ const onCustomSoundDeleted = soundId => {
       @update:enabled="handleMessageEnabledChange"
       @update:sound="handleMessageSoundChange"
     />
+
+    <ForgottenChatSound />
 
     <AudioAlertEvent
       :label="$t(`${i18nKeyPrefix}.ALERT_TYPE.TITLE`)"

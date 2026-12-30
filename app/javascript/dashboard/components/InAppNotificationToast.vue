@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import NotificationCard from './NotificationCard.vue';
+import ForgottenChatsMonitor from './ForgottenChatsMonitor.vue';
 import { isConversationMuted } from 'dashboard/composables/useMutedConversations';
 
 const MUTED_MESSAGE_NOTIFICATION_TYPES = [
@@ -17,6 +18,7 @@ const { t } = useI18n();
 const router = useRouter();
 const store = useStore();
 
+const accountId = computed(() => store.getters.getCurrentAccountId);
 const notifications = ref([]);
 const isDark = ref(document.documentElement.classList.contains('dark'));
 let themeObserver = null;
@@ -123,6 +125,8 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <!-- Starts over for every account -->
+  <ForgottenChatsMonitor v-if="accountId" :key="accountId" />
   <teleport to="body">
     <div class="cw-notification-stack" :class="{ dark: isDark }">
       <transition-group name="cw-notif" tag="div">

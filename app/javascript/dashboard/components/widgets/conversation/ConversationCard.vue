@@ -11,6 +11,7 @@ import CardPriorityIcon from 'dashboard/components-next/Conversation/Conversatio
 import CardRatingIcon from 'dashboard/components-next/Conversation/ConversationCard/CardRatingIcon.vue';
 import UnreadBadge from 'dashboard/components-next/Conversation/ConversationCard/UnreadBadge.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
+import ForgottenChatMark from './ForgottenChatMark.vue';
 import VoiceCallStatus from './VoiceCallStatus.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { useMutedConversations } from 'dashboard/composables/useMutedConversations';
@@ -276,6 +277,7 @@ watch(
           class="ltr:ml-auto rtl:mr-auto mt-1"
         />
       </div>
+      <ForgottenChatMark :conversation-id="chat.id" show-frame class="mx-2" />
       <CardLabels
         v-if="showLabelsSection"
         :conversation-labels="chat.labels"

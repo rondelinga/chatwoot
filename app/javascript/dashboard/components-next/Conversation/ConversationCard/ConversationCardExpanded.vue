@@ -13,6 +13,7 @@ import CardStatusIcon from './CardStatusIcon.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useMutedConversations } from 'dashboard/composables/useMutedConversations';
+import ForgottenChatMark from 'dashboard/components/widgets/conversation/ForgottenChatMark.vue';
 
 const props = defineProps({
   chat: { type: Object, required: true },
@@ -266,6 +267,11 @@ const selectedModel = computed({
         <SLACardLabel ref="slaCardLabel" :chat="chat" />
       </div>
 
+      <ForgottenChatMark
+        :conversation-id="chat.id"
+        show-frame
+        :class="orderClass('time')"
+      />
       <div
         class="flex-shrink-0 w-[4.375rem] text-end"
         :class="orderClass('time')"

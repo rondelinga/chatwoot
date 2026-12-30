@@ -28,3 +28,5 @@ resources :canned_responses, only: [] do
   resource :favorite, only: [:create, :destroy], controller: 'canned_response_favorites'
 end
 resource :canned_response_favorites, only: [:show]
+
+resource :forgotten_chats, only: [:show, :update]
